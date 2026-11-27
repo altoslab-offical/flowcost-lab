@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+import urllib.parse
+import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -95,3 +97,19 @@ def resolve_site_base() -> tuple[str, str]:
     if raw_base != "/" and not raw_base.endswith("/"):
         raw_base = f"{raw_base}/"
     return raw_site, raw_base
+
+
+def http_get(url: str, params: dict[str, str] | None = None, headers: dict[str, str] | None = None, timeout: int = 10) -> tuple[int, str]:
+    """Perform stdlib HTTP GET request and return (status_code, decoded_body)."""
+    full_url = f"{url}?{urllib.parse.urlencode(params)}" if params else url
+    req = urllib.request.Request(full_url, headers=headers or {})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return int(resp.status), resp.read().decode("utf-8", errors="replace")
+
+
+def http_post_json(url: str, payload: dict[str, Any], timeout: int = 10) -> int:
+    """Perform stdlib HTTP POST with JSON payload and return HTTP status code."""
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return int(resp.status)

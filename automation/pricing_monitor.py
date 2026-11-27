@@ -4,12 +4,11 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import re
 from typing import Any
 
-import requests
-
-from common import AUTO_DATA_DIR, SRC_DATA_DIR, atomic_write_json, ensure_dirs, read_json, utc_now_iso
+from common import AUTO_DATA_DIR, SRC_DATA_DIR, atomic_write_json, ensure_dirs, http_get, read_json, utc_now_iso
 
 
 SNAPSHOT_FILE = AUTO_DATA_DIR / "pricing_snapshot.json"
@@ -33,9 +32,10 @@ def fetch_n8n_release(timeout: int = DEFAULT_TIMEOUT) -> dict[str, Any]:
     """Fetch latest n8n release tag from GitHub Releases API."""
     url = "https://api.github.com/repos/n8n-io/n8n/releases/latest"
     try:
-        resp = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=timeout)
-        resp.raise_for_status()
-        data = resp.json()
+        status, body = http_get(url, headers={"User-Agent": USER_AGENT}, timeout=timeout)
+        if status >= 400:
+            raise RuntimeError(f"HTTP {status}")
+        data = json.loads(body)
         return {
             "ok": True,
             "tag": data.get("tag_name", ""),
@@ -49,13 +49,13 @@ def fetch_n8n_release(timeout: int = DEFAULT_TIMEOUT) -> dict[str, Any]:
 def fetch_endpoint_digest(name: str, url: str, timeout: int = DEFAULT_TIMEOUT) -> dict[str, Any]:
     """Fetch official pricing page and return normalized SHA-256 digest."""
     try:
-        resp = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=timeout)
-        text = normalize_html_text(resp.text)
+        status, raw_html = http_get(url, headers={"User-Agent": USER_AGENT}, timeout=timeout)
+        text = normalize_html_text(raw_html)
         return {
             "name": name,
             "url": url,
-            "ok": resp.status_code < 400,
-            "status_code": resp.status_code,
+            "ok": status < 400,
+            "status_code": status,
             "sha256": compute_sha256(text),
             "sample_bytes": len(text),
         }

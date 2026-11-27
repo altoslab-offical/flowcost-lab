@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import json
 from typing import Any
 
-import requests
-
-from common import AUTO_DATA_DIR, GUIDES_DIR, atomic_write_json, ensure_dirs, utc_now_iso
+from common import AUTO_DATA_DIR, GUIDES_DIR, atomic_write_json, ensure_dirs, http_get, utc_now_iso
 
 
 RADAR_FILE = AUTO_DATA_DIR / "keyword_radar.json"
@@ -26,13 +25,14 @@ DEFAULT_SEEDS = [
 
 def query_google_suggest(seed: str, timeout: int = 8) -> list[str]:
     """Query public Google Suggest US English endpoint for one seed phrase."""
-    resp = requests.get(
+    status, body = http_get(
         "https://suggestqueries.google.com/complete/search",
         params={"client": "firefox", "hl": "en", "gl": "us", "q": seed},
         timeout=timeout,
     )
-    resp.raise_for_status()
-    payload = resp.json()
+    if status >= 400:
+        raise RuntimeError(f"HTTP {status}")
+    payload = json.loads(body)
     if isinstance(payload, list) and len(payload) > 1 and isinstance(payload[1], list):
         return [str(item) for item in payload[1]]
     return []

@@ -7,9 +7,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-import requests
-
-from common import ROOT_DIR, load_env_value, resolve_site_base
+from common import ROOT_DIR, http_post_json, load_env_value, resolve_site_base
 
 
 def extract_urls_from_sitemaps(dist_dir: Path) -> list[str]:
@@ -42,8 +40,8 @@ def submit_indexnow(dry_run: bool = True) -> dict[str, object]:
     if dry_run or not urls:
         return {"mode": "dry_run", "url_count": len(urls), "host": host}
 
-    resp = requests.post("https://api.indexnow.org/indexnow", json=payload, timeout=10)
-    return {"mode": "submitted", "status_code": resp.status_code, "url_count": len(urls)}
+    status_code = http_post_json("https://api.indexnow.org/indexnow", payload, timeout=10)
+    return {"mode": "submitted", "status_code": status_code, "url_count": len(urls)}
 
 
 def main() -> int:
