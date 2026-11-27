@@ -6,7 +6,7 @@ import pricing from '../data/pricing.json';
 
 <BaseLayout
   title="Benchmark Methodology"
-  description="How FlowCost Lab calculates Zapier tasks, Make dynamic AI credits, n8n Cloud executions, and safe VPS RAM minimums."
+  description="How FlowCost by AltosLab calculates Zapier tasks, Make dynamic AI credits, n8n Cloud executions, and safe VPS RAM minimums."
   canonicalPath="/methodology/"
 >
   <Breadcrumb items={[{ label: 'Methodology' }]} />
@@ -14,9 +14,9 @@ import pricing from '../data/pricing.json';
   <article class="panel prose" style="max-width:none;">
     <div style="max-width:var(--prose-measure);">
       <span class="eyebrow">Reproducible Formulas</span>
-      <h1>FlowCost Lab Benchmark Methodology</h1>
+      <h1>FlowCost by AltosLab Methodology</h1>
       <p>
-        Every number inside the FlowCost Lab calculator and hosting matrix is open for inspection in TypeScript under <code class="mono">src/lib/pricingEngine.ts</code> and <code class="mono">src/lib/dockerGenerator.ts</code>. Last verified: <strong>{pricing.lastVerified}</strong>.
+        Every number inside the FlowCost by AltosLab calculator and hosting matrix is open for inspection in TypeScript under <code class="mono">src/lib/pricingEngine.ts</code> and <code class="mono">src/lib/dockerGenerator.ts</code>. Self-hosted baselines use Hetzner Cloud flat monthly pricing (CX23 4 GB `$6.00`, CX33 8 GB `$9.50`, CX43 16 GB `$17.50`). Last verified: <strong>{pricing.lastVerified}</strong>.
       </p>
 
       <h2>1. Zapier Task Counting</h2>

@@ -4,327 +4,318 @@ import Breadcrumb from '../components/Breadcrumb.astro';
 import AffiliateDisclosure from '../components/AffiliateDisclosure.astro';
 import OfferCard from '../components/OfferCard.astro';
 import offers from '../data/offers.json';
+import pricing from '../data/pricing.json';
 import { calculateWorkflowCosts } from '../lib/pricingEngine';
-import { withBase, canonicalUrl } from '../lib/url';
+import { withBase } from '../lib/url';
 
-const initial = calculateWorkflowCosts({
-  monthlyRuns: 5000,
-  actionStepsPerRun: 8,
-  aiStepsPerRun: 2,
-  triggerMode: 'webhook',
-  seats: 2,
-});
+const defaults = { monthlyRuns: 5000, actionStepsPerRun: 8, aiStepsPerRun: 2, triggerMode: 'webhook' as const, seats: 2 };
+const initial = calculateWorkflowCosts(defaults);
+
+const usd = (v: number) => `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const int = (v: number) => v.toLocaleString('en-US');
+const shortPlan = (key: string, planName: string, ramGb?: number) =>
+  key === 'selfHosted' ? `${ramGb} GB VPS` : planName.replace(/^(Zapier|Make|n8n Cloud)\s+/, '');
+
+const platforms = [
+  { key: 'zapier', name: 'Zapier', est: initial.zapier },
+  { key: 'make', name: 'Make', est: initial.make },
+  { key: 'n8nCloud', name: 'n8n Cloud', est: initial.n8nCloud },
+  { key: 'selfHosted', name: 'Self-hosted n8n', est: initial.selfHosted },
+].sort((a, b) => a.est.monthlyUsd - b.est.monthlyUsd);
+const maxUsd = Math.max(...platforms.map((p) => p.est.monthlyUsd), 1);
+const best = platforms[0];
+const worst = platforms[platforms.length - 1];
+
+const presets = [
+  { id: 'solo', label: 'Solo creator' },
+  { id: 'agency', label: 'AI agency' },
+  { id: 'saas', label: 'High-volume SaaS' },
+];
 
 const recommendedOffers = offers.filter((o) => ['hetzner-cloud', 'hostinger-kvm', 'n8n-cloud', 'make-com'].includes(o.id));
 ---
 
 <BaseLayout
-  title="Workflow Bill-Shock Calculator"
-  description="Calculate real monthly & annual automation costs across Zapier tasks, Make dynamic AI credits, n8n Cloud executions, and Self-Hosted n8n VPS."
+  title="Workflow Cost Calculator: Zapier vs Make vs n8n"
+  description="Calculate real monthly and annual automation costs across Zapier tasks, Make credits, n8n Cloud executions, and a self-hosted n8n VPS."
   canonicalPath="/calculator/"
 >
-  <Breadcrumb items={[{ label: 'Bill-Shock Calculator' }]} />
+  <Breadcrumb items={[{ label: 'Cost calculator' }]} />
 
-  <section class="panel" style="margin-bottom:1.25rem;">
-    <span class="eyebrow">Step vs Credit vs Execution Math</span>
-    <h1>Workflow Bill-Shock Calculator</h1>
+  <header class="page-head">
+    <h1>Workflow cost calculator</h1>
     <p class="lead">
-      Plug in your monthly runs, average steps, AI/LLM nodes, and polling interval. See exact 12-month cost differences and when it makes sense to stay on a free tier instead of migrating.
+      Describe one workload. We price it as Zapier tasks, Make credits, n8n Cloud executions, and a fixed VPS. Prices verified {pricing.lastVerified}.
     </p>
+  </header>
 
-    <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;" role="group" aria-label="Workload presets">
-      <button type="button" class="btn btn-sm" data-preset="solo">Preset: Solo Creator (400 runs · 3 steps)</button>
-      <button type="button" class="btn btn-sm" data-preset="agency">Preset: AI Agency (5,000 runs · 10 steps + AI)</button>
-      <button type="button" class="btn btn-sm" data-preset="saas">Preset: High-Volume SaaS (45,000 runs · 12 steps)</button>
-    </div>
+  <div class="tool-layout">
+    <form class="card tool-inputs" id="calc-form" aria-label="Workload inputs" onsubmit="return false">
+      <fieldset>
+        <legend class="field-label" style="margin-bottom:0.6rem;">Start from a preset</legend>
+        <div class="chip-row">
+          {presets.map((p) => (
+            <button type="button" class="chip" data-preset={p.id} aria-pressed={p.id === 'agency' ? 'true' : 'false'}>
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </fieldset>
 
-    <div class="form-grid" id="calc-form">
       <div class="field">
-        <label for="inp-runs">Monthly Workflow Runs</label>
-        <input id="inp-runs" type="number" min="0" max="5000000" step="100" value="5000" />
+        <label for="inp-runs">Workflow runs per month</label>
+        <input id="inp-runs" type="number" inputmode="numeric" min="0" max="10000000" step="100" value={defaults.monthlyRuns} />
+      </div>
+      <div class="form-row-2">
+        <div class="field">
+          <label for="inp-steps">Action steps / run</label>
+          <input id="inp-steps" type="number" inputmode="numeric" min="1" max="200" step="1" value={defaults.actionStepsPerRun} />
+        </div>
+        <div class="field">
+          <label for="inp-ai">AI steps / run</label>
+          <input id="inp-ai" type="number" inputmode="numeric" min="0" max="50" step="1" value={defaults.aiStepsPerRun} />
+        </div>
       </div>
       <div class="field">
-        <label for="inp-steps">Non-AI Action Steps per Run</label>
-        <input id="inp-steps" type="number" min="1" max="100" step="1" value="8" />
-      </div>
-      <div class="field">
-        <label for="inp-ai">AI / LLM Agent Steps per Run</label>
-        <input id="inp-ai" type="number" min="0" max="30" step="1" value="2" />
-      </div>
-      <div class="field">
-        <label for="inp-trigger">Trigger Mechanism</label>
+        <label for="inp-trigger">Trigger</label>
         <select id="inp-trigger">
-          <option value="webhook" selected>Instant Webhook (0 empty checks)</option>
-          <option value="polling_15m">Polling every 15 min (2,880 checks/mo)</option>
-          <option value="polling_5m">Polling every 5 min (8,640 checks/mo)</option>
-          <option value="polling_1m">Polling every 1 min (43,200 checks/mo)</option>
+          <option value="webhook" selected>Webhook (no empty checks)</option>
+          <option value="polling_15m">Polling every 15 min · 2,880 checks/mo</option>
+          <option value="polling_5m">Polling every 5 min · 8,640 checks/mo</option>
+          <option value="polling_1m">Polling every 1 min · 43,200 checks/mo</option>
         </select>
       </div>
       <div class="field">
-        <label for="inp-seats">Team Builder Seats</label>
-        <input id="inp-seats" type="number" min="1" max="50" step="1" value="2" />
+        <label for="inp-seats">Builder seats</label>
+        <input id="inp-seats" type="number" inputmode="numeric" min="1" max="100" step="1" value={defaults.seats} />
       </div>
-      <div class="field" style="justify-content:flex-end;">
-        <button type="button" id="btn-copy-link" class="btn">Copy Shareable Benchmark URL</button>
+      <button type="button" id="btn-copy-link" class="btn btn-block">Copy link to this result</button>
+    </form>
+
+    <section class="tool-output" aria-label="Results">
+      <div class="result-hero" aria-live="polite">
+        <div>
+          <span class="kicker">Cheapest for this workload</span>
+          <div class="result-hero-title"><span id="res-best-name">{best.name}</span> · <span id="res-best-usd" class="num">{usd(best.est.monthlyUsd)}</span>/mo</div>
+          <div class="result-hero-sub" id="res-verdict">
+            {best.key === 'selfHosted'
+              ? `Needs basic Linux comfort. Zero-ops runner-up: ${platforms[1].name} at ${usd(platforms[1].est.monthlyUsd)}/mo.`
+              : 'A managed plan wins at this volume.'}
+          </div>
+        </div>
+        <div class="result-hero-savings">
+          Saves <span class="result-hero-figure" id="res-savings">{usd((worst.est.monthlyUsd - best.est.monthlyUsd) * 12)}</span> a year vs the priciest option (<span id="res-worst-name">{worst.name}</span>).
+        </div>
       </div>
+
+      <div id="alert-polling" class="callout callout-warn" role="note" hidden>
+        <strong>Polling cost:</strong> <span id="polling-detail"></span>
+      </div>
+      <div id="alert-free-tier" class="callout callout-good" role="note" hidden={!initial.stayOnFreeTier}>
+        <strong>Stay on a free tier.</strong> At this volume a paid plan or VPS costs more than it saves. Use Make Free or run n8n locally until volume grows.
+      </div>
+
+      <div class="card cost-list" style="padding-top:0.25rem;">
+        <div id="cost-rows">
+          {platforms.map((p, i) => (
+            <div class={i === 0 ? 'cost-row is-best' : 'cost-row'} data-platform={p.key}>
+              <div class="cost-row-head">
+                <div><span class="cost-name">{p.name}</span> <span class="cost-plan" data-field="plan">· {shortPlan(p.key, p.est.planName, initial.selfHosted.recommendedRamGb)}</span></div>
+                <div class="cost-figure"><strong data-field="mo">{usd(p.est.monthlyUsd)}</strong><span>/mo · <span data-field="yr">{usd(p.est.annualUsd)}</span>/yr</span></div>
+              </div>
+              <div class="bar-track" aria-hidden="true"><div class="bar-fill" data-field="bar" style={`width:${((p.est.monthlyUsd / maxUsd) * 100).toFixed(1)}%`}></div></div>
+              <div class="cost-formula" data-field="formula">
+                {p.key === 'zapier' && `${int(defaults.monthlyRuns)} runs × (${defaults.actionStepsPerRun} + ${defaults.aiStepsPerRun}×2) = ${int(initial.zapier.billableUnits)} tasks`}
+                {p.key === 'make' && `${int(defaults.monthlyRuns)} runs × (${defaults.actionStepsPerRun} + ${defaults.aiStepsPerRun}×3) + 0 checks = ${int(initial.make.billableUnits)} credits`}
+                {p.key === 'n8nCloud' && `${int(defaults.monthlyRuns)} executions · steps inside a workflow are not billed`}
+                {p.key === 'selfHosted' && initial.selfHosted.recommendedVpsLabel}
+              </div>
+            </div>
+          ))}
+        </div>
+        <p class="fine-print">
+          AI steps count as 2 Zapier tasks and 3 Make credits. Self-hosted baseline uses Hetzner Cloud flat monthly pricing (CX23 4 GB $6.00, CX33 8 GB $9.50, CX43 16 GB $17.50; 0% commission, no renewal jump). Want 1-click Docker? Compare Hostinger and Railway in the <a href={withBase('/hosting/')}>VPS matrix</a>.
+          <a href={withBase('/methodology/')}>How we calculate</a>
+        </p>
+      </div>
+
+      <div class="card next-step">
+        <div>
+          <h2 style="font-size:1.05rem; margin-bottom:0.2rem;">Going self-hosted? Size it first.</h2>
+          <p style="margin:0; color:var(--ink-secondary); font-size:0.94rem;">
+            This workload needs a <strong id="res-ram">{initial.selfHosted.recommendedRamGb} GB</strong> VPS. Generate a matching Docker Compose stack.
+          </p>
+        </div>
+        <a id="cta-docker-gen" class="btn btn-primary" href={withBase('/docker-generator/')}>Open Docker generator</a>
+      </div>
+    </section>
+  </div>
+
+  <noscript>
+    <p class="callout callout-warn" style="margin-top:1rem;">JavaScript is off, so the numbers above show the 5,000-run sample. Turn it on to use your own inputs.</p>
+  </noscript>
+
+  <section class="section" style="margin-top:3rem;">
+    <div class="section-head">
+      <h2>Where to run it</h2>
+      <a href={withBase('/hosting/')}>Compare all hosts</a>
     </div>
-
-    <noscript>
-      <p class="badge badge-warn" style="margin-top:0.75rem;">
-        JavaScript is disabled: showing baseline 5,000 runs/month benchmark below. Enable JS to customize inputs interactively.
-      </p>
-    </noscript>
-  </section>
-
-  <section id="calc-alerts" style="margin-bottom:1.25rem;">
-    <div id="alert-free-tier" class="panel-muted" hidden style="border-color:oklch(0.75 0.08 160); background:var(--good-soft); margin-bottom:0.75rem;">
-      <strong>Stay on Free Tiers Right Now:</strong> At this low volume (&lt;500 operations/month and webhook-triggered), renting a paid VPS or buying Zapier Pro wastes money. Stay on Make Free or run n8n locally until volume grows.
-    </div>
-    <div id="alert-polling" class="panel-muted" hidden style="border-color:oklch(0.76 0.09 60); background:var(--warn-soft); margin-bottom:0.75rem;">
-      <strong>Polling Overhead Trap Detected:</strong> <span id="polling-detail"></span>
-    </div>
-  </section>
-
-  <section class="grid-4" style="margin-bottom:1.5rem;" aria-live="polite">
-    <article class="panel metric-card">
-      <span class="badge badge-warn">Zapier</span>
-      <h2 id="res-zapier-mo" class="num" style="margin-top:0.6rem;">${initial.zapier.monthlyUsd}/mo</h2>
-      <div id="res-zapier-plan" style="font-weight:600; font-size:0.9rem;">{initial.zapier.planName}</div>
-      <div id="res-zapier-units" class="num" style="font-size:0.84rem; color:var(--ink-muted); margin-top:0.25rem;">
-        {initial.zapier.billableUnits.toLocaleString('en-US')} tasks/mo
-      </div>
-      <div id="res-zapier-yr" class="num" style="font-size:0.84rem; color:var(--ink-secondary); margin-top:0.35rem;">
-        ${initial.zapier.annualUsd.toLocaleString('en-US')}/yr
-      </div>
-    </article>
-
-    <article class="panel metric-card">
-      <span class="badge">Make Credits</span>
-      <h2 id="res-make-mo" class="num" style="margin-top:0.6rem;">${initial.make.monthlyUsd}/mo</h2>
-      <div id="res-make-plan" style="font-weight:600; font-size:0.9rem;">{initial.make.planName}</div>
-      <div id="res-make-units" class="num" style="font-size:0.84rem; color:var(--ink-muted); margin-top:0.25rem;">
-        {initial.make.billableUnits.toLocaleString('en-US')} credits/mo
-      </div>
-      <div id="res-make-yr" class="num" style="font-size:0.84rem; color:var(--ink-secondary); margin-top:0.35rem;">
-        ${initial.make.annualUsd.toLocaleString('en-US')}/yr
-      </div>
-    </article>
-
-    <article class="panel metric-card">
-      <span class="badge badge-accent">n8n Cloud</span>
-      <h2 id="res-n8nc-mo" class="num" style="margin-top:0.6rem;">${initial.n8nCloud.monthlyUsd}/mo</h2>
-      <div id="res-n8nc-plan" style="font-weight:600; font-size:0.9rem;">{initial.n8nCloud.planName}</div>
-      <div id="res-n8nc-units" class="num" style="font-size:0.84rem; color:var(--ink-muted); margin-top:0.25rem;">
-        {initial.n8nCloud.billableUnits.toLocaleString('en-US')} executions/mo
-      </div>
-      <div id="res-n8nc-yr" class="num" style="font-size:0.84rem; color:var(--ink-secondary); margin-top:0.35rem;">
-        ${initial.n8nCloud.annualUsd.toLocaleString('en-US')}/yr
-      </div>
-    </article>
-
-    <article class="panel metric-card" style="border-color:oklch(0.75 0.08 160);">
-      <span class="badge badge-good">Self-Hosted n8n</span>
-      <h2 id="res-self-mo" class="num" style="margin-top:0.6rem; color:var(--good);">${initial.selfHosted.monthlyUsd}/mo</h2>
-      <div id="res-self-plan" style="font-weight:600; font-size:0.9rem;">{initial.selfHosted.planName}</div>
-      <div id="res-self-vps" style="font-size:0.82rem; color:var(--ink-muted); margin-top:0.25rem;">
-        {initial.selfHosted.recommendedVpsLabel}
-      </div>
-      <div id="res-savings" class="num" style="font-size:0.86rem; font-weight:700; color:var(--good); margin-top:0.4rem;">
-        Save ${initial.annualSavingsVsZapierUsd.toLocaleString('en-US')}/yr vs Zapier
-      </div>
-    </article>
-  </section>
-
-  <section class="panel" style="margin-bottom:1.5rem; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:1rem;">
-    <div>
-      <h2 style="margin-bottom:0.25rem;">Next Step: Size RAM &amp; Generate Production Compose Stack</h2>
-      <p style="margin:0; color:var(--ink-secondary); font-size:0.94rem;">
-        Take your workload straight into our Postgres 16 + Redis Queue Mode generator pinned to <code>n8nio/n8n:2.49.7</code>.
-      </p>
-    </div>
-    <a id="cta-docker-gen" class="btn btn-primary" href={withBase('/docker-generator/')}>Open Docker Generator →</a>
-  </section>
-
-  <AffiliateDisclosure />
-
-  <section>
-    <h2>Verified Migration Targets</h2>
+    <AffiliateDisclosure />
     <div class="grid-2">
       {recommendedOffers.map((offer) => <OfferCard offer={offer} surface="calculator-bottom" />)}
     </div>
   </section>
 
-  <div id="calc-toast" class="toast" hidden role="status" aria-live="polite">Link copied to clipboard</div>
+  <div id="calc-toast" class="toast" hidden role="status" aria-live="polite">Link copied</div>
 
-  <script is:inline>
-    (() => {
-      const ZAPIER_TIERS = [
-        [100, 0, 'Zapier Free (100 tasks)'],
-        [750, 29.99, 'Zapier Pro 750'],
-        [2000, 73.5, 'Zapier Pro 2k'],
-        [5000, 103.5, 'Zapier Team 5k'],
-        [10000, 154.5, 'Zapier Team 10k'],
-        [20000, 238.5, 'Zapier Team 20k'],
-        [50000, 433.5, 'Zapier Team 50k'],
-        [100000, 733.5, 'Zapier Team 100k'],
-        [250000, 1198, 'Zapier Team 250k'],
-        [500000, 1798, 'Zapier Team 500k'],
-        [1000000, 2998, 'Zapier Team 1M'],
-      ];
-      const MAKE_TIERS = [
-        [1000, 0, 'Make Free (1k credits)'],
-        [10000, 10.59, 'Make Core 10k'],
-        [20000, 18.82, 'Make Pro 20k'],
-        [40000, 34.12, 'Make Pro 40k'],
-        [80000, 64, 'Make Teams 80k'],
-        [150000, 116, 'Make Teams 150k'],
-        [300000, 226, 'Make Teams 300k'],
-        [500000, 372, 'Make Teams 500k'],
-        [1000000, 720, 'Make Teams 1M'],
-      ];
-      const N8N_TIERS = [
-        [2500, 24, 'n8n Cloud Starter (2.5k execs)'],
-        [10000, 60, 'n8n Cloud Pro (10k execs)'],
-        [50000, 120, 'n8n Cloud Pro (50k execs)'],
-        [250000, 800, 'n8n Cloud Business (estimate)'],
-      ];
-      const POLLING = { webhook: 0, polling_15m: 2880, polling_5m: 8640, polling_1m: 43200 };
-      const PRESETS = {
-        solo: { runs: 400, steps: 3, ai: 0, trigger: 'webhook', seats: 1 },
-        agency: { runs: 5000, steps: 8, ai: 2, trigger: 'webhook', seats: 2 },
-        saas: { runs: 45000, steps: 10, ai: 2, trigger: 'polling_5m', seats: 5 },
+  <script>
+    import { calculateWorkflowCosts, type TriggerMode } from '../lib/pricingEngine';
+
+    const NAMES: Record<string, string> = { zapier: 'Zapier', make: 'Make', n8nCloud: 'n8n Cloud', selfHosted: 'Self-hosted n8n' };
+    const PRESETS: Record<string, { runs: number; steps: number; ai: number; trigger: TriggerMode; seats: number }> = {
+      solo: { runs: 400, steps: 3, ai: 0, trigger: 'webhook', seats: 1 },
+      agency: { runs: 5000, steps: 8, ai: 2, trigger: 'webhook', seats: 2 },
+      saas: { runs: 45000, steps: 10, ai: 2, trigger: 'polling_5m', seats: 5 },
+    };
+
+    const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+    const inpRuns = $<HTMLInputElement>('inp-runs');
+    const inpSteps = $<HTMLInputElement>('inp-steps');
+    const inpAi = $<HTMLInputElement>('inp-ai');
+    const inpTrigger = $<HTMLSelectElement>('inp-trigger');
+    const inpSeats = $<HTMLInputElement>('inp-seats');
+    const rowsHost = $('cost-rows');
+    const presetButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-preset]'));
+
+    const usd = (v: number) => `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const int = (v: number) => v.toLocaleString('en-US');
+    const shortPlan = (key: string, planName: string, ramGb: number) =>
+      key === 'selfHosted' ? `${ramGb} GB VPS` : planName.replace(/^(Zapier|Make|n8n Cloud)\s+/, '');
+
+    function setPresetPressed(id: string | null) {
+      presetButtons.forEach((b) => b.setAttribute('aria-pressed', b.dataset.preset === id ? 'true' : 'false'));
+    }
+
+    function compute(syncQuery: boolean) {
+      const triggerMode = (['webhook', 'polling_15m', 'polling_5m', 'polling_1m'].includes(inpTrigger.value)
+        ? inpTrigger.value
+        : 'webhook') as TriggerMode;
+      const report = calculateWorkflowCosts({
+        monthlyRuns: Number(inpRuns.value),
+        actionStepsPerRun: Number(inpSteps.value),
+        aiStepsPerRun: Number(inpAi.value),
+        triggerMode,
+        seats: Number(inpSeats.value),
+      });
+      const runs = report.monthlyExecutions;
+      const steps = Math.max(1, Math.round(Number(inpSteps.value) || 1));
+      const ai = Math.max(0, Math.round(Number(inpAi.value) || 0));
+
+      const formulas: Record<string, string> = {
+        zapier: `${int(runs)} runs × (${steps} + ${ai}×2) = ${int(report.zapier.billableUnits)} tasks`,
+        make: `${int(runs)} runs × (${steps} + ${ai}×3) + ${int(report.pollingEmptyChecksPerMonth)} checks = ${int(report.make.billableUnits)} credits`,
+        n8nCloud: `${int(runs)} executions · steps inside a workflow are not billed`,
+        selfHosted: report.selfHosted.recommendedVpsLabel,
       };
+      const list = (['zapier', 'make', 'n8nCloud', 'selfHosted'] as const)
+        .map((key) => ({ key, est: report[key] }))
+        .sort((a, b) => a.est.monthlyUsd - b.est.monthlyUsd);
+      const max = Math.max(...list.map((r) => r.est.monthlyUsd), 1);
 
-      const el = (id) => document.getElementById(id);
-      const inpRuns = el('inp-runs');
-      const inpSteps = el('inp-steps');
-      const inpAi = el('inp-ai');
-      const inpTrigger = el('inp-trigger');
-      const inpSeats = el('inp-seats');
+      list.forEach((item, index) => {
+        const row = rowsHost.querySelector<HTMLElement>(`[data-platform="${item.key}"]`);
+        if (!row) return;
+        row.classList.toggle('is-best', index === 0);
+        (row.querySelector('[data-field="plan"]') as HTMLElement).textContent = `· ${shortPlan(item.key, item.est.planName, report.selfHosted.recommendedRamGb)}`;
+        (row.querySelector('[data-field="mo"]') as HTMLElement).textContent = usd(item.est.monthlyUsd);
+        (row.querySelector('[data-field="yr"]') as HTMLElement).textContent = usd(item.est.annualUsd);
+        (row.querySelector('[data-field="bar"]') as HTMLElement).style.width = `${((item.est.monthlyUsd / max) * 100).toFixed(1)}%`;
+        (row.querySelector('[data-field="formula"]') as HTMLElement).textContent = formulas[item.key];
+        rowsHost.appendChild(row);
+      });
 
-      function matchTier(units, tiers, overRate, overLabel) {
-        for (const [maxU, usd, label] of tiers) {
-          if (units <= maxU) return { usd, label };
-        }
-        const [lastMax, lastUsd] = tiers[tiers.length - 1];
-        return {
-          usd: Math.round((lastUsd + ((units - lastMax) / 1000) * overRate) * 100) / 100,
-          label: overLabel,
-        };
+      const best = list[0];
+      const runnerUp = list[1];
+      const worst = list[list.length - 1];
+      $('res-best-name').textContent = NAMES[best.key];
+      $('res-best-usd').textContent = usd(best.est.monthlyUsd);
+      $('res-savings').textContent = usd((worst.est.monthlyUsd - best.est.monthlyUsd) * 12);
+      $('res-worst-name').textContent = NAMES[worst.key];
+      $('res-verdict').textContent = report.stayOnFreeTier
+        ? 'Free tiers cover this volume.'
+        : best.key === 'selfHosted'
+          ? `Needs basic Linux comfort. Zero-ops runner-up: ${NAMES[runnerUp.key]} at ${usd(runnerUp.est.monthlyUsd)}/mo.`
+          : 'A managed plan wins at this volume.';
+      $('res-ram').textContent = `${report.selfHosted.recommendedRamGb} GB`;
+
+      $('alert-free-tier').hidden = !report.stayOnFreeTier;
+      $('alert-polling').hidden = !report.pollingTrapTriggered;
+      if (report.pollingTrapTriggered) {
+        $('polling-detail').textContent = `this trigger fires ${int(report.pollingEmptyChecksPerMonth)} empty checks a month on Make before any real work runs. A webhook removes them.`;
       }
 
-      function compute(syncQuery) {
-        const runs = Math.min(5000000, Math.max(0, Math.round(Number(inpRuns.value) || 0)));
-        const steps = Math.min(100, Math.max(1, Math.round(Number(inpSteps.value) || 1)));
-        const ai = Math.min(30, Math.max(0, Math.round(Number(inpAi.value) || 0)));
-        const trigger = inpTrigger.value in POLLING ? inpTrigger.value : 'webhook';
-        const seats = Math.min(50, Math.max(1, Math.round(Number(inpSeats.value) || 1)));
-
-        const emptyChecks = POLLING[trigger];
-        const pollingTrap = emptyChecks >= 2880;
-
-        const zapTasks = runs * (steps + ai * 2);
-        const makeCredits = runs * (steps + ai * 3) + emptyChecks;
-        const stayFree = zapTasks <= 100 || (runs <= 300 && makeCredits <= 1000 && !pollingTrap);
-
-        const zap = matchTier(zapTasks, ZAPIER_TIERS, 2.5, 'Zapier Enterprise');
-        const seatSurcharge = seats > 3 && zap.usd > 0 && zap.usd < 103.5 ? 30 : 0;
-        const zapMo = Math.round((zap.usd + seatSurcharge) * 100) / 100;
-
-        const mk = matchTier(makeCredits, MAKE_TIERS, 0.7, 'Make Enterprise');
-        const n8n = matchTier(runs, N8N_TIERS, 3.0, 'n8n Cloud Enterprise');
-        const n8nMo = stayFree && runs <= 150 ? 0 : n8n.usd;
-
-        let selfMo = 6.99;
-        let ram = 4;
-        let vpsLabel = '4GB / 2 vCPU VPS (Hetzner CX22 ~$4.50 or Hostinger KVM 1 ~$6.99)';
-        if (runs > 250000 || (runs > 100000 && ai >= 2)) {
-          selfMo = 22.99;
-          ram = 16;
-          vpsLabel = '16GB / 4 vCPU Queue Mode VPS (Hetzner CX42 / Hostinger KVM 4)';
-        } else if (runs > 50000 || ai >= 3) {
-          selfMo = 11.99;
-          ram = 8;
-          vpsLabel = '8GB / 2-4 vCPU VPS (Hetzner CX32 / Hostinger KVM 2)';
-        }
-
-        const savings = Math.round(Math.max(0, (zapMo - selfMo) * 12) * 100) / 100;
-
-        el('res-zapier-mo').textContent = `$${zapMo}/mo`;
-        el('res-zapier-plan').textContent = zap.label;
-        el('res-zapier-units').textContent = `${zapTasks.toLocaleString('en-US')} tasks/mo`;
-        el('res-zapier-yr').textContent = `$${Math.round(zapMo * 12).toLocaleString('en-US')}/yr`;
-
-        el('res-make-mo').textContent = `$${mk.usd}/mo`;
-        el('res-make-plan').textContent = mk.label;
-        el('res-make-units').textContent = `${makeCredits.toLocaleString('en-US')} credits/mo`;
-        el('res-make-yr').textContent = `$${Math.round(mk.usd * 12).toLocaleString('en-US')}/yr`;
-
-        el('res-n8nc-mo').textContent = `$${n8nMo}/mo`;
-        el('res-n8nc-plan').textContent = stayFree && runs <= 150 ? 'n8n Trial / Self-Hosted Free' : n8n.label;
-        el('res-n8nc-units').textContent = `${runs.toLocaleString('en-US')} executions/mo`;
-        el('res-n8nc-yr').textContent = `$${Math.round(n8nMo * 12).toLocaleString('en-US')}/yr`;
-
-        el('res-self-mo').textContent = `$${selfMo}/mo`;
-        el('res-self-plan').textContent = `Self-Hosted n8n (${ram}GB VPS)`;
-        el('res-self-vps').textContent = vpsLabel;
-        el('res-savings').textContent = `Save $${Math.round(savings).toLocaleString('en-US')}/yr vs Zapier`;
-
-        el('alert-free-tier').hidden = !stayFree;
-        el('alert-polling').hidden = !pollingTrap;
-        if (pollingTrap) {
-          el('polling-detail').textContent = `Polling fires ${emptyChecks.toLocaleString('en-US')} empty checks/mo on Make before useful work even runs. Switch to instant webhooks or self-host.`;
-        }
-
-        if (syncQuery) {
-          const url = new URL(window.location.href);
-          url.searchParams.set('runs', String(runs));
-          url.searchParams.set('steps', String(steps));
-          url.searchParams.set('ai', String(ai));
-          url.searchParams.set('trigger', trigger);
-          url.searchParams.set('seats', String(seats));
-          window.history.replaceState({}, '', url);
-        }
-        window.flowcostTrack && window.flowcostTrack('calc_cost_computed', { runs, zapMo, mkMo: mk.usd, n8nMo, selfMo });
+      if (syncQuery) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('runs', String(runs));
+        url.searchParams.set('steps', String(steps));
+        url.searchParams.set('ai', String(ai));
+        url.searchParams.set('trigger', triggerMode);
+        url.searchParams.set('seats', String(Math.max(1, Math.round(Number(inpSeats.value) || 1))));
+        window.history.replaceState({}, '', url);
       }
-
-      const params = new URLSearchParams(window.location.search);
-      if (params.has('runs')) inpRuns.value = params.get('runs');
-      if (params.has('steps')) inpSteps.value = params.get('steps');
-      if (params.has('ai')) inpAi.value = params.get('ai');
-      if (params.has('trigger')) inpTrigger.value = params.get('trigger');
-      if (params.has('seats')) inpSeats.value = params.get('seats');
-
-      [inpRuns, inpSteps, inpAi, inpTrigger, inpSeats].forEach((node) => {
-        node.addEventListener('input', () => compute(true));
-        node.addEventListener('change', () => compute(true));
+      (window as any).flowcostTrack?.('calc_cost_computed', {
+        runs,
+        zapMo: report.zapier.monthlyUsd,
+        mkMo: report.make.monthlyUsd,
+        n8nMo: report.n8nCloud.monthlyUsd,
+        selfMo: report.selfHosted.monthlyUsd,
       });
+    }
 
-      document.querySelectorAll('[data-preset]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const p = PRESETS[btn.getAttribute('data-preset')];
-          if (!p) return;
-          inpRuns.value = p.runs;
-          inpSteps.value = p.steps;
-          inpAi.value = p.ai;
-          inpTrigger.value = p.trigger;
-          inpSeats.value = p.seats;
-          compute(true);
-          window.flowcostTrack && window.flowcostTrack('calc_preset_selected', { preset: btn.getAttribute('data-preset') });
-        });
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('runs')) inpRuns.value = params.get('runs') ?? inpRuns.value;
+    if (params.has('steps')) inpSteps.value = params.get('steps') ?? inpSteps.value;
+    if (params.has('ai')) inpAi.value = params.get('ai') ?? inpAi.value;
+    if (params.has('trigger')) inpTrigger.value = params.get('trigger') ?? inpTrigger.value;
+    if (params.has('seats')) inpSeats.value = params.get('seats') ?? inpSeats.value;
+    if (params.has('runs')) setPresetPressed(null);
+
+    [inpRuns, inpSteps, inpAi, inpTrigger, inpSeats].forEach((node) => {
+      node.addEventListener('input', () => {
+        setPresetPressed(null);
+        compute(true);
       });
+    });
 
-      el('btn-copy-link').addEventListener('click', async () => {
-        try {
-          await navigator.clipboard.writeText(window.location.href);
-          const toast = el('calc-toast');
-          toast.hidden = false;
-          setTimeout(() => { toast.hidden = true; }, 2200);
-          window.flowcostTrack && window.flowcostTrack('calc_link_copied', {});
-        } catch (_) {}
+    presetButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const preset = PRESETS[btn.dataset.preset ?? ''];
+        if (!preset) return;
+        inpRuns.value = String(preset.runs);
+        inpSteps.value = String(preset.steps);
+        inpAi.value = String(preset.ai);
+        inpTrigger.value = preset.trigger;
+        inpSeats.value = String(preset.seats);
+        setPresetPressed(btn.dataset.preset ?? null);
+        compute(true);
+        (window as any).flowcostTrack?.('calc_preset_selected', { preset: btn.dataset.preset });
       });
+    });
 
-      compute(false);
-    })();
+    $('btn-copy-link').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        const toast = $('calc-toast');
+        toast.hidden = false;
+        window.setTimeout(() => {
+          toast.hidden = true;
+        }, 2200);
+        (window as any).flowcostTrack?.('calc_link_copied', {});
+      } catch {
+        /* clipboard unavailable: the URL bar already holds the shareable state */
+      }
+    });
+
+    compute(false);
   </script>
 </BaseLayout>

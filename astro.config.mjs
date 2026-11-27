@@ -1,7 +1,11 @@
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
 
-const rawSite = (process.env.SITE_URL || 'https://altoslab-offical.github.io/flowcost-lab').trim();
+const isCfPages = process.env.CF_PAGES === '1';
+const rawSite = (
+  process.env.SITE_URL ||
+  (isCfPages ? process.env.CF_PAGES_URL || 'https://altoslab-flowcost.pages.dev' : 'https://altoslab-offical.github.io/flowcost-lab')
+).trim();
 const normalizedSite = rawSite.endsWith('/') ? rawSite.slice(0, -1) : rawSite;
 const parsedUrl = new URL(normalizedSite);
 const siteOrigin = `${parsedUrl.protocol}//${parsedUrl.host}`;
@@ -16,9 +20,11 @@ function normalizeBase(value) {
 const rawBase =
   process.env.BASE_PATH !== undefined
     ? process.env.BASE_PATH
-    : parsedUrl.pathname && parsedUrl.pathname !== '/'
-      ? parsedUrl.pathname
-      : '/';
+    : isCfPages
+      ? '/'
+      : parsedUrl.pathname && parsedUrl.pathname !== '/'
+        ? parsedUrl.pathname
+        : '/';
 const base = normalizeBase(rawBase);
 
 export default defineConfig({

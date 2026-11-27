@@ -72,6 +72,8 @@ def check_dist(dist_dir: Path) -> list[str]:
         "guides/index.html",
         "robots.txt",
         "llms.txt",
+        "_headers",
+        "_redirects",
     ]
     for rel in required_pages:
         if not (dist_dir / rel).exists():

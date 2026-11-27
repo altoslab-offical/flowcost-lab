@@ -1,25 +1,27 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import AffiliateDisclosure from '../components/AffiliateDisclosure.astro';
-import OfferCard from '../components/OfferCard.astro';
 import site from '../data/site.json';
-import offers from '../data/offers.json';
-import pricing from '../data/pricing.json';
 import changelog from '../data/changelog.json';
 import { getCollection } from 'astro:content';
 import { withBase, canonicalUrl } from '../lib/url';
 import { calculateWorkflowCosts } from '../lib/pricingEngine';
 
-const sample = calculateWorkflowCosts({
-  monthlyRuns: 5000,
-  actionStepsPerRun: 8,
-  aiStepsPerRun: 2,
-  triggerMode: 'webhook',
-  seats: 2,
-});
+const sampleInput = { monthlyRuns: 5000, actionStepsPerRun: 8, aiStepsPerRun: 2, triggerMode: 'webhook' as const, seats: 2 };
+const sample = calculateWorkflowCosts(sampleInput);
+
+const usd = (v: number) => `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const int = (v: number) => v.toLocaleString('en-US');
+
+const bars = [
+  { name: 'Zapier', est: sample.zapier, unit: 'tasks' },
+  { name: 'Make', est: sample.make, unit: 'credits' },
+  { name: 'n8n Cloud', est: sample.n8nCloud, unit: 'executions' },
+  { name: 'Self-hosted n8n', est: sample.selfHosted, unit: '' },
+].sort((a, b) => b.est.monthlyUsd - a.est.monthlyUsd);
+const maxUsd = Math.max(...bars.map((b) => b.est.monthlyUsd), 1);
+const cheapest = bars[bars.length - 1];
 
 const guides = (await getCollection('guides')).sort((a, b) => b.data.updatedAt.localeCompare(a.data.updatedAt));
-const topOffers = offers.slice(0, 3);
 const latestChanges = changelog.slice(0, 3);
 
 const jsonLd = {
@@ -34,82 +36,114 @@ const jsonLd = {
 ---
 
 <BaseLayout title={site.name} description={site.description} canonicalPath="/" jsonLd={jsonLd}>
-  <section class="panel hero-card" style="margin-bottom:1.5rem;">
-    <span class="eyebrow">Verified vs {site.n8nLatestRelease.tag} · Updated {pricing.lastVerified}</span>
-    <h1>Stop Guessing AI Workflow Bills Before Scale Hits.</h1>
-    <p class="lead">
-      Zapier bills per step. Make bills dynamic AI credits and active polling checks. n8n Cloud bills per execution.
-      Self-hosted Docker costs a fixed VPS fee. Model your exact monthly cost and generate a hardened Postgres + Caddy stack in seconds.
-    </p>
-    <div style="display:flex; flex-wrap:wrap; gap:0.75rem; margin-bottom:1.25rem;">
-      <a class="btn btn-primary" href={withBase('/calculator/')}>Open Bill-Shock Calculator →</a>
-      <a class="btn" href={withBase('/docker-generator/')}>Generate n8n Docker Compose</a>
-      <a class="btn" href={withBase('/hosting/')}>Compare VPS Price/GB</a>
-    </div>
-
-    <div class="grid-4" aria-label="Sample 5,000 runs x 10 steps AI workflow benchmark">
-      <div class="panel-muted metric-card">
-        <div style="font-size:0.78rem; color:var(--ink-muted);">Zapier (5k runs, 10 steps)</div>
-        <div class="num" style="font-size:1.4rem; font-weight:700; color:var(--danger);">${sample.zapier.monthlyUsd}/mo</div>
-        <div class="num" style="font-size:0.78rem; color:var(--ink-secondary);">{sample.zapier.billableUnits.toLocaleString('en-US')} tasks</div>
-      </div>
-      <div class="panel-muted metric-card">
-        <div style="font-size:0.78rem; color:var(--ink-muted);">Make Credits (no polling)</div>
-        <div class="num" style="font-size:1.4rem; font-weight:700;">${sample.make.monthlyUsd}/mo</div>
-        <div class="num" style="font-size:0.78rem; color:var(--ink-secondary);">{sample.make.billableUnits.toLocaleString('en-US')} credits</div>
-      </div>
-      <div class="panel-muted metric-card">
-        <div style="font-size:0.78rem; color:var(--ink-muted);">n8n Cloud (flat executions)</div>
-        <div class="num" style="font-size:1.4rem; font-weight:700;">${sample.n8nCloud.monthlyUsd}/mo</div>
-        <div class="num" style="font-size:0.78rem; color:var(--ink-secondary);">{sample.n8nCloud.billableUnits.toLocaleString('en-US')} executions</div>
-      </div>
-      <div class="panel-muted metric-card">
-        <div style="font-size:0.78rem; color:var(--ink-muted);">Self-Hosted n8n (4GB VPS)</div>
-        <div class="num" style="font-size:1.4rem; font-weight:700; color:var(--good);">${sample.selfHosted.monthlyUsd}/mo</div>
-        <div class="num" style="font-size:0.78rem; color:var(--good);">Save ${sample.annualSavingsVsZapierUsd.toLocaleString('en-US')}/yr vs Zapier</div>
+  <section class="hero">
+    <div class="hero-copy">
+      <span class="kicker">Zapier · Make · n8n Cloud · Self-hosted n8n</span>
+      <h1>Know your automation bill before it scales.</h1>
+      <p class="lead">
+        Put one workload through four billing models: tasks, credits, executions, and a fixed VPS. Free, no signup, and every price links to the vendor's own pricing page.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href={withBase('/calculator/')}>Model my workload</a>
+        <a class="text-link" href={withBase('/docker-generator/')}>Or generate a Docker stack</a>
       </div>
     </div>
-  </section>
 
-  <AffiliateDisclosure />
-
-  <section style="margin-bottom:2rem;">
-    <div style="display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.85rem;">
-      <h2>Top Infrastructure Benchmarks</h2>
-      <a class="inline-target" href={withBase('/hosting/')}>View all 6 hosts &amp; filter matrix →</a>
-    </div>
-    <div class="grid-3">
-      {topOffers.map((offer) => <OfferCard offer={offer} surface="home-top3" />)}
-    </div>
-  </section>
-
-  <section class="grid-2" style="margin-bottom:2rem;">
-    <div class="panel">
-      <h2>High-Intent Engineering Guides</h2>
-      <ul style="padding-left:1.1rem; margin:0.5rem 0 0;">
-        {guides.map((guide) => (
-          <li style="margin-bottom:0.55rem;">
-            <a class="inline-target" href={withBase(`/guides/${guide.slug}/`)}>{guide.data.title}</a>
-            <div style="font-size:0.82rem; color:var(--ink-muted);">{guide.data.readTime} · Updated {guide.data.updatedAt}</div>
-          </li>
-        ))}
-      </ul>
-    </div>
-
-    <div class="panel">
-      <h2>Latest Pricing &amp; Release Diffs</h2>
-      <ul style="padding-left:1.1rem; margin:0.5rem 0 1rem;">
-        {latestChanges.map((item) => (
-          <li style="margin-bottom:0.6rem;">
-            <div>
-              <span class="badge badge-accent">{item.category}</span>
-              <span class="mono" style="font-size:0.78rem; color:var(--ink-muted); margin-left:0.4rem;">{item.date}</span>
+    <figure class="card hero-figure" aria-labelledby="sample-caption">
+      <figcaption id="sample-caption" class="section-head" style="margin-bottom:0.25rem;">
+        <span style="font-weight:600;">Sample workload</span>
+        <a href={withBase(`/calculator/?runs=${sampleInput.monthlyRuns}&steps=${sampleInput.actionStepsPerRun}&ai=${sampleInput.aiStepsPerRun}&trigger=webhook&seats=${sampleInput.seats}`)} style="font-size:0.88rem;">Edit inputs</a>
+      </figcaption>
+      <p class="mono" style="margin:0 0 1.25rem; font-size:0.78rem; color:var(--ink-muted);">
+        {int(sampleInput.monthlyRuns)} runs/mo · {sampleInput.actionStepsPerRun} steps + {sampleInput.aiStepsPerRun} AI steps · webhook · {sampleInput.seats} seats
+      </p>
+      <div>
+        {bars.map((b) => (
+          <div class={b === cheapest ? 'cost-row is-best' : 'cost-row'} style="padding:0.6rem 0; border:0;">
+            <div class="cost-row-head" style="margin-bottom:0.35rem;">
+              <div>
+                <span class="cost-name">{b.name}</span>
+                <span class="cost-plan">· {b.unit ? `${int(b.est.billableUnits)} ${b.unit}` : `${sample.selfHosted.recommendedRamGb} GB VPS`}</span>
+              </div>
+              <div class="cost-figure"><strong>{usd(b.est.monthlyUsd)}</strong><span>/mo</span></div>
             </div>
-            <div style="font-weight:600; margin-top:0.2rem;">{item.title}</div>
+            <div class="bar-track" aria-hidden="true"><div class="bar-fill" style={`width:${((b.est.monthlyUsd / maxUsd) * 100).toFixed(1)}%`}></div></div>
+          </div>
+        ))}
+      </div>
+      <p class="fine-print" style="padding-top:0.85rem; border-top:1px solid var(--border);">
+        Self-hosted baseline uses Hetzner Cloud flat monthly pricing (CX23 4 GB $6.00, CX33 8 GB $9.50, CX43 16 GB $17.50; 0% commission, no renewal jump). Want 1-click Docker? Compare Hostinger and Railway in the <a href={withBase('/hosting/')}>VPS matrix</a>.
+      </p>
+    </figure>
+  </section>
+
+  <section class="band" aria-label="Tools">
+    <a class="tool-link" href={withBase('/calculator/')}>
+      <span class="kicker" style="margin:0;">01 · Calculator</span>
+      <span class="tool-link-title">Workflow cost calculator</span>
+      <span class="tool-link-desc">Monthly and annual cost across four platforms, with polling and free-tier warnings. Results live in the URL, so you can share them.</span>
+      <span class="tool-link-cta">Open calculator →</span>
+    </a>
+    <a class="tool-link" href={withBase('/docker-generator/')}>
+      <span class="kicker" style="margin:0;">02 · Generator</span>
+      <span class="tool-link-title">RAM sizer and Docker Compose</span>
+      <span class="tool-link-desc">Size RAM and vCPU for your concurrency, then copy a Postgres 16 + Caddy stack pinned to {site.n8nLatestRelease.dockerImage}.</span>
+      <span class="tool-link-cta">Generate stack →</span>
+    </a>
+    <a class="tool-link" href={withBase('/hosting/')}>
+      <span class="kicker" style="margin:0;">03 · Matrix</span>
+      <span class="tool-link-title">VPS and hosting matrix</span>
+      <span class="tool-link-desc">Providers ranked by 24-month cost and renewal price per GB of RAM. What we earn is shown on every row.</span>
+      <span class="tool-link-cta">Compare hosts →</span>
+    </a>
+  </section>
+
+  <section class="section">
+    <h2>How we keep the numbers honest</h2>
+    <div class="principles">
+      <div class="principle">
+        <h3>Every price has a source</h3>
+        <p>Each figure links to the official pricing page we checked, with the date we checked it.</p>
+      </div>
+      <div class="principle">
+        <h3>Pricing changes are logged</h3>
+        <p>A daily job hashes vendor pricing pages. When one changes, the update lands in the public changelog.</p>
+      </div>
+      <div class="principle">
+        <h3>A zero-commission baseline</h3>
+        <p>Hetzner pays us nothing and sits next to every partner, so you can check whether we are steering you.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="split">
+    <div>
+      <div class="section-head">
+        <h2 style="font-size:1.3rem;">Latest pricing changes</h2>
+        <a href={withBase('/changelog/')} style="font-size:0.9rem;">Full changelog</a>
+      </div>
+      <ul class="row-list">
+        {latestChanges.map((item) => (
+          <li style="justify-content:flex-start;">
+            <span class="row-meta">{item.date}</span>
+            <span><strong style="font-weight:600;">{item.category}</strong> · {item.title}</span>
           </li>
         ))}
       </ul>
-      <a class="btn btn-sm" href={withBase('/changelog/')}>Full Changelog &amp; Sources →</a>
+    </div>
+    <div>
+      <div class="section-head">
+        <h2 style="font-size:1.3rem;">Guides</h2>
+        <a href={withBase('/guides/')} style="font-size:0.9rem;">All {guides.length} guides</a>
+      </div>
+      <ul class="row-list">
+        {guides.slice(0, 4).map((guide) => (
+          <li>
+            <a href={withBase(`/guides/${guide.slug}/`)}>{guide.data.title}</a>
+            <span class="row-meta">{guide.data.readTime.replace(' read', '')}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   </section>
 </BaseLayout>

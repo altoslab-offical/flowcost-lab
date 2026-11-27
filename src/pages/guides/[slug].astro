@@ -14,7 +14,44 @@ export async function getStaticPaths() {
 }
 
 const { guide } = Astro.props;
-const { Content } = await render(guide);
+const { Content, headings } = await render(guide);
+const toc = headings.filter((h) => h.depth === 2);
+
+const CATEGORY_LABEL: Record<string, string> = {
+  pricing: 'Pricing',
+  hosting: 'Hosting',
+  architecture: 'Architecture',
+  migration: 'Migration',
+};
+
+// Send readers to the tool that answers the article's question with their own numbers.
+const ctaByCategory: Record<string, { title: string; body: string; href: string; label: string }> = {
+  pricing: {
+    title: 'Run this math with your own workload',
+    body: 'The calculator prices your runs, steps and trigger on all four platforms.',
+    href: '/calculator/',
+    label: 'Open calculator',
+  },
+  migration: {
+    title: 'Find your break-even point',
+    body: 'Enter your monthly runs to see when self-hosting beats n8n Cloud.',
+    href: '/calculator/',
+    label: 'Open calculator',
+  },
+  architecture: {
+    title: 'Generate this stack for your setup',
+    body: 'Size RAM for your concurrency and download a pinned docker-compose.yml.',
+    href: '/docker-generator/',
+    label: 'Open Docker generator',
+  },
+  hosting: {
+    title: 'Compare hosts on 24-month cost',
+    body: 'Every provider in one table, with renewal prices and what we earn.',
+    href: '/hosting/',
+    label: 'Open VPS matrix',
+  },
+};
+const cta = ctaByCategory[guide.data.category] ?? ctaByCategory.pricing;
 
 const articleLd = {
   '@context': 'https://schema.org',
@@ -33,41 +70,56 @@ const articleLd = {
   canonicalPath={`/guides/${guide.slug}/`}
   jsonLd={articleLd}
 >
-  <Breadcrumb items={[{ label: 'Guides', href: '/guides/' }, { label: guide.data.title }]} />
+  <Breadcrumb items={[{ label: 'Guides', href: '/guides/' }, { label: CATEGORY_LABEL[guide.data.category] ?? 'Guide' }]} />
 
-  <article class="panel">
-    <div class="prose">
-      <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center; margin-bottom:0.75rem;">
-        <span class="badge badge-accent">{guide.data.category}</span>
-        <span style="font-size:0.84rem; color:var(--ink-muted);">{guide.data.readTime} · Updated {guide.data.updatedAt}</span>
-      </div>
+  <div class="article-layout">
+    {toc.length > 0 && (
+      <nav class="toc" aria-label="On this page">
+        <span class="kicker">On this page</span>
+        <ol>
+          {toc.map((h) => (
+            <li><a href={`#${h.slug}`}>{h.text}</a></li>
+          ))}
+          <li><a href="#sources">Sources</a></li>
+        </ol>
+      </nav>
+    )}
 
+    <article class="article-main">
       <h1>{guide.data.title}</h1>
-      <p class="lead">{guide.data.description}</p>
-
-      <div class="panel-muted" style="margin-bottom:1.25rem;">
-        <strong>TL;DR Engineering Conclusion:</strong> {guide.data.keyTakeaway}
+      <div class="article-meta">
+        <span>Updated {guide.data.updatedAt}</span>
+        <span>{guide.data.readTime}</span>
+        <span>{guide.data.sources.length} official sources</span>
       </div>
 
+      <div class="card short-answer">
+        <span class="kicker">Short answer</span>
+        <p>{guide.data.keyTakeaway}</p>
+      </div>
       <AffiliateDisclosure />
 
-      <Content />
-
-      <h2>Verify With Live Tools</h2>
-      <div style="display:flex; flex-wrap:wrap; gap:0.65rem; margin:0.75rem 0 1.5rem;">
-        <a class="btn btn-primary btn-sm" href={withBase('/calculator/')}>Model Your Workflow Cost →</a>
-        <a class="btn btn-sm" href={withBase('/docker-generator/')}>Generate n8n Docker Stack</a>
-        <a class="btn btn-sm" href={withBase('/hosting/')}>Compare VPS Matrix</a>
+      <div class="prose">
+        <Content />
       </div>
 
-      <h2>Primary Verification Sources</h2>
-      <ul>
+      <aside class="card card-strong next-step inline-cta" aria-label="Try with your numbers">
+        <div>
+          <h2 style="font-size:1.1rem; margin-bottom:0.2rem;">{cta.title}</h2>
+          <p style="margin:0; color:var(--ink-secondary); font-size:0.94rem;">{cta.body}</p>
+        </div>
+        <a class="btn btn-primary" href={withBase(cta.href)}>{cta.label}</a>
+      </aside>
+
+      <h2 id="sources">Sources</h2>
+      <ul class="row-list">
         {guide.data.sources.map((src) => (
           <li>
-            <a class="source-link" href={src.url} rel="noopener noreferrer" target="_blank">{src.label} ↗</a>
+            <a href={src.url} rel="noopener noreferrer" target="_blank">{src.label} ↗</a>
+            <span class="row-meta">checked {guide.data.updatedAt}</span>
           </li>
         ))}
       </ul>
-    </div>
-  </article>
+    </article>
+  </div>
 </BaseLayout>

@@ -1,8 +1,15 @@
 [
   {
     "date": "2026-11-27",
+    "category": "Pricing Model",
+    "title": "Switched self-hosted calculator baseline to Hetzner CX23/CX33/CX43 flat monthly pricing",
+    "impact": "Replaced promotional multi-year Hostinger intro VPS pricing ($6.99 -> $13.99 renewal) in the calculator with Hetzner's flat current-gen monthly caps ($6.00 for 4 GB, $9.50 for 8 GB, $17.50 for 16 GB; 0% affiliate commission).",
+    "sourceUrl": "https://www.hetzner.com/cloud/"
+  },
+  {
+    "date": "2026-11-27",
     "category": "Release & Baseline",
-    "title": "Pinned FlowCost Lab Docker templates to n8n@2.49.7",
+    "title": "Pinned AltosLab FlowCost Docker templates to n8n@2.49.7",
     "impact": "Updated Docker Compose generator and production templates to official n8nio/n8n:2.49.7 release (2026-11-26) with PostgreSQL 16 healthchecks and Redis Queue Mode option.",
     "sourceUrl": "https://github.com/n8n-io/n8n/releases/tag/n8n%402.49.7"
   },
@@ -16,7 +23,7 @@
   {
     "date": "2026-11-27",
     "category": "Hosting Audit",
-    "title": "Added Hetzner non-affiliate baseline ($4.50/mo) alongside Hostinger & Railway",
+    "title": "Added Hetzner non-affiliate baseline ($6.00/mo CX23) alongside Hostinger & Railway",
     "impact": "Cost-per-GB benchmark separates promotional multi-year VPS pricing from flat monthly renewals so operators see true 24-month TCO.",
     "sourceUrl": "https://www.hetzner.com/cloud/"
   }

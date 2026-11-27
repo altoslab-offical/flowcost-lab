@@ -118,22 +118,22 @@ function selectSelfHostedTier(monthlyExecutions: number, aiStepsPerRun: number):
 } {
   if (monthlyExecutions > 250000 || (monthlyExecutions > 100000 && aiStepsPerRun >= 2)) {
     return {
-      monthlyUsd: 22.99,
+      monthlyUsd: 17.5,
       ramGb: 16,
-      label: '16GB / 4 vCPU Queue Mode VPS (e.g. Hetzner CX42 / Hostinger KVM 4)',
+      label: 'Hetzner CX43 (16 GB / 8 vCPU, $17.50/mo flat Queue Mode VPS)',
     };
   }
   if (monthlyExecutions > 50000 || aiStepsPerRun >= 3) {
     return {
-      monthlyUsd: 11.99,
+      monthlyUsd: 9.5,
       ramGb: 8,
-      label: '8GB / 2-4 vCPU VPS (e.g. Hetzner CX32 / Hostinger KVM 2)',
+      label: 'Hetzner CX33 (8 GB / 4 vCPU, $9.50/mo flat; or Hostinger 1-click KVM 2)',
     };
   }
   return {
-    monthlyUsd: 6.99,
+    monthlyUsd: 6.0,
     ramGb: 4,
-    label: '4GB / 2 vCPU VPS (e.g. Hetzner CX22 ~$4.50 or Hostinger KVM 1 ~$6.99)',
+    label: 'Hetzner CX23 (4 GB / 2 vCPU, $6.00/mo flat; or Hostinger 1-click KVM 1)',
   };
 }
 

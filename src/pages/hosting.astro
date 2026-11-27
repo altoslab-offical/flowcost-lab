@@ -2,153 +2,206 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Breadcrumb from '../components/Breadcrumb.astro';
 import AffiliateDisclosure from '../components/AffiliateDisclosure.astro';
-import OfferCard from '../components/OfferCard.astro';
 import offers from '../data/offers.json';
+import pricing from '../data/pricing.json';
 import { withBase } from '../lib/url';
+import { renewalCostPerGbUsd, twoYearCostUsd } from '../lib/hosting';
+
+const usd = (v: number) => `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+const rows = offers
+  .map((offer) => ({
+    offer,
+    managed: offer.ram_gb === 0,
+    metered: offer.id === 'railway-paas',
+    twoYear: twoYearCostUsd(offer),
+    perGb: renewalCostPerGbUsd(offer),
+    href: offer.is_affiliate ? withBase(`/go/${offer.id}/`) : offer.destination_url,
+    host: new URL(offer.destination_url).hostname.replace(/^www\./, ''),
+  }))
+  .sort((a, b) => a.twoYear - b.twoYear);
+
+const selfHosted = rows.filter((r) => !r.managed);
+const managed = rows.filter((r) => r.managed);
+const groups = [
+  { id: 'vps', label: 'Self-hosted VPS & PaaS', rows: selfHosted },
+  { id: 'managed', label: 'Managed · no server to run', rows: managed },
+];
 ---
 
 <BaseLayout
-  title="VPS & Cloud Hosting Matrix for n8n"
-  description="Transparent benchmark of Hetzner (non-affiliate), Hostinger KVM, Railway, DigitalOcean, Make, and n8n Cloud by renewal price and cost per GB RAM."
+  title="Best Hosting for n8n: VPS & Cloud Cost Matrix"
+  description="Hetzner (non-affiliate), Hostinger, Railway, DigitalOcean, Make, and n8n Cloud compared by 24-month cost, renewal price, and price per GB of RAM."
   canonicalPath="/hosting/"
 >
-  <Breadcrumb items={[{ label: 'VPS & Hosting Matrix' }]} />
+  <Breadcrumb items={[{ label: 'VPS matrix' }]} />
 
-  <section class="panel" style="margin-bottom:1.25rem;">
-    <span class="eyebrow">Cost per GB RAM &amp; Renewal Transparency</span>
-    <h1>n8n Hosting &amp; Cloud Automation Matrix</h1>
+  <header class="page-head">
+    <h1>Where to run n8n</h1>
     <p class="lead">
-      Filter VPS, PaaS, and managed SaaS options by renewal price, 1-click Docker support, or transparency status. We list Hetzner with 0% commission right beside affiliate partners.
+      Sorted by what you pay over 24 months: year one at the intro price, year two at renewal. Price per GB uses the renewal price, because that is what you pay long term.
     </p>
+  </header>
 
-    <div class="form-grid" style="margin-bottom:1rem;">
-      <div class="field">
-        <label for="host-search">Search provider, region, or trait</label>
-        <input id="host-search" type="search" placeholder="e.g. Hetzner, Singapore, 1-Click, Queue" />
-      </div>
-      <div class="field">
-        <label for="host-filter">Category / Setup Style</label>
-        <select id="host-filter">
-          <option value="all" selected>All Providers (6)</option>
-          <option value="vps">Self-Hosted VPS Only</option>
-          <option value="1click">1-Click / Beginner Friendly</option>
-          <option value="managed">Managed SaaS / PaaS</option>
-          <option value="non-affiliate">Non-Affiliate Picks Only</option>
-        </select>
-      </div>
+  <div class="section-head" style="margin-bottom:0.75rem;">
+    <div class="chip-row" role="group" aria-label="Filter providers">
+      <button type="button" class="chip" data-filter="all" aria-pressed="true">All · {rows.length}</button>
+      <button type="button" class="chip" data-filter="vps" aria-pressed="false">Self-hosted · {selfHosted.length}</button>
+      <button type="button" class="chip" data-filter="managed" aria-pressed="false">Managed · {managed.length}</button>
+      <button type="button" class="chip" data-filter="1click" aria-pressed="false">1-click n8n</button>
+      <button type="button" class="chip" data-filter="non-affiliate" aria-pressed="false">No affiliate link</button>
     </div>
+    <div class="field" style="flex-direction:row; align-items:center; gap:0.5rem;">
+      <label for="host-sort" style="font-weight:500; color:var(--ink-secondary);">Sort by</label>
+      <select id="host-sort" style="width:auto; min-height:40px;">
+        <option value="twoYear" selected>24-month cost</option>
+        <option value="perGb">Price per GB RAM</option>
+        <option value="renewal">Renewal price</option>
+      </select>
+    </div>
+  </div>
 
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Provider</th>
-            <th>Intro /mo</th>
-            <th>Renewal /mo</th>
-            <th>RAM / CPU</th>
-            <th>$/GB RAM</th>
-            <th>Relationship</th>
-            <th>Link</th>
-          </tr>
-        </thead>
-        <tbody id="matrix-tbody">
-          {offers.map((offer) => (
-            <tr data-row-id={offer.id}>
+  <div class="table-wrap">
+    <table>
+      <caption class="visually-hidden">n8n hosting options compared by cost</caption>
+      <thead>
+        <tr>
+          <th scope="col">Provider</th>
+          <th scope="col">Specs</th>
+          <th scope="col">Intro / renewal</th>
+          <th scope="col">24-month cost</th>
+          <th scope="col">$/GB RAM</th>
+          <th scope="col">Setup</th>
+          <th scope="col">We earn</th>
+          <th scope="col"><span class="visually-hidden">Link</span></th>
+        </tr>
+      </thead>
+      {groups.map((group) => (
+        <tbody data-group={group.id}>
+          <tr class="table-group"><td colspan="8">{group.label}</td></tr>
+          {group.rows.map((r) => (
+            <tr
+              class={r.offer.is_affiliate ? undefined : 'row-highlight'}
+              data-row
+              data-managed={r.managed ? '1' : '0'}
+              data-oneclick={r.offer.one_click_n8n ? '1' : '0'}
+              data-affiliate={r.offer.is_affiliate ? '1' : '0'}
+              data-two-year={r.twoYear}
+              data-per-gb={r.perGb ?? 999}
+              data-renewal={r.offer.renewal_monthly_usd}
+            >
               <td>
-                <strong>{offer.name}</strong>
-                <div style="font-size:0.78rem; color:var(--ink-muted);">{offer.category}</div>
+                <div class="cell-strong">{r.offer.name}</div>
+                <div class="cell-sub">{r.offer.regions}</div>
               </td>
-              <td class="num">${offer.intro_monthly_usd.toFixed(2)}</td>
-              <td class="num">${offer.renewal_monthly_usd.toFixed(2)}</td>
-              <td class="num">{offer.ram_gb > 0 ? `${offer.ram_gb}GB / ${offer.vcpu}v` : 'Managed'}</td>
-              <td class="num">{offer.cost_per_gb_usd > 0 ? `$${offer.cost_per_gb_usd.toFixed(2)}` : 'Metered'}</td>
+              <td class="num">{r.managed ? r.offer.category : `${r.offer.ram_gb} GB · ${r.offer.vcpu} vCPU`}</td>
+              <td class="num">{usd(r.offer.intro_monthly_usd)} / {r.metered ? '~' : ''}{usd(r.offer.renewal_monthly_usd)}</td>
+              <td class="num cell-strong" style={r.offer.is_affiliate ? undefined : 'color:var(--good);'}>{r.metered ? '~' : ''}{usd(r.twoYear)}</td>
+              <td class="num">{r.perGb === null ? <span class="cell-sub">n/a</span> : usd(r.perGb)}</td>
+              <td>{r.offer.one_click_n8n ? '1-click n8n' : r.managed ? 'Zero ops' : 'Manual Docker'}</td>
               <td>
-                <span class={offer.is_affiliate ? 'badge badge-accent' : 'badge badge-good'}>
-                  {offer.is_affiliate ? 'Affiliate Partner' : 'Non-Affiliate (0%)'}
-                </span>
+                {r.offer.is_affiliate
+                  ? <span class="badge badge-accent">{r.offer.commission_short}</span>
+                  : <span class="badge badge-good">Nothing</span>}
               </td>
               <td>
                 <a
-                  class="inline-target"
-                  href={offer.is_affiliate ? withBase(`/go/${offer.id}/`) : offer.destination_url}
-                  rel={offer.is_affiliate ? 'sponsored nofollow noopener noreferrer' : 'noopener noreferrer'}
-                  target={offer.is_affiliate ? undefined : '_blank'}
+                  href={r.href}
+                  rel={r.offer.is_affiliate ? 'sponsored nofollow noopener noreferrer' : 'noopener noreferrer'}
+                  target={r.offer.is_affiliate ? undefined : '_blank'}
+                  style="font-weight:600; white-space:nowrap;"
+                  data-track-offer={r.offer.id}
+                  data-track-affiliate={String(r.offer.is_affiliate)}
+                  data-track-surface="hosting-matrix"
                 >
-                  {offer.is_affiliate ? 'Inspect →' : 'Direct ↗'}
+                  {r.offer.is_affiliate ? 'View plan' : `${r.host} ↗`}
                 </a>
               </td>
             </tr>
           ))}
         </tbody>
-      </table>
-    </div>
-  </section>
+      ))}
+    </table>
+  </div>
+
+  <div id="host-empty" class="callout" style="margin-top:1rem; text-align:center;" hidden>
+    No providers match this filter. <button type="button" id="host-reset" class="btn btn-sm" style="margin-left:0.5rem;">Show all</button>
+  </div>
+
+  <p class="fine-print">
+    Prices checked on each vendor's pricing page on {pricing.lastVerified}. Railway is usage-metered, so its figures are estimates. Hostinger's intro price requires multi-year billing.
+  </p>
 
   <AffiliateDisclosure />
 
-  <section id="host-empty" class="panel-muted" hidden style="margin-bottom:1.25rem; text-align:center;">
-    <p style="margin:0 0 0.75rem;">No providers match the current filter.</p>
-    <button type="button" id="host-reset" class="btn btn-sm">Reset Filters</button>
-  </section>
-
-  <section class="grid-3" id="host-cards">
-    {offers.map((offer) => (
-      <div
-        class="host-card-wrap"
-        data-id={offer.id}
-        data-text={`${offer.name} ${offer.category} ${offer.regions} ${offer.best_for} ${offer.caveat}`.toLowerCase()}
-        data-vps={offer.ram_gb > 0 ? '1' : '0'}
-        data-oneclick={offer.one_click_n8n ? '1' : '0'}
-        data-managed={offer.ram_gb === 0 || offer.id === 'railway-paas' ? '1' : '0'}
-        data-affiliate={offer.is_affiliate ? '1' : '0'}
-      >
-        <OfferCard offer={offer} surface="hosting-matrix" />
+  <section class="section" style="margin-top:2rem;">
+    <h2>Quick picks</h2>
+    <div class="grid-3">
+      <div class="card">
+        <span class="kicker">If you are comfortable with SSH</span>
+        <h3>Hetzner CX22</h3>
+        <p style="margin:0; color:var(--ink-secondary); font-size:0.94rem;">Lowest renewal price per GB. We earn nothing from this pick.</p>
       </div>
-    ))}
+      <div class="card">
+        <span class="kicker">If you want a 1-click start</span>
+        <h3>Hostinger KVM 1</h3>
+        <p style="margin:0; color:var(--ink-secondary); font-size:0.94rem;">Prebuilt n8n template. Budget for the $13.99 renewal.</p>
+      </div>
+      <div class="card">
+        <span class="kicker">If you never want to touch a server</span>
+        <h3>n8n Cloud</h3>
+        <p style="margin:0; color:var(--ink-secondary); font-size:0.94rem;">Official managed n8n. Starter is capped at 2,500 executions a month.</p>
+      </div>
+    </div>
   </section>
 
-  <script is:inline>
-    (() => {
-      const searchEl = document.getElementById('host-search');
-      const filterEl = document.getElementById('host-filter');
-      const emptyEl = document.getElementById('host-empty');
-      const resetEl = document.getElementById('host-reset');
-      const cards = Array.from(document.querySelectorAll('.host-card-wrap'));
-      let composing = false;
+  <script>
+    const chips = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter]'));
+    const sortEl = document.getElementById('host-sort') as HTMLSelectElement;
+    const emptyEl = document.getElementById('host-empty') as HTMLElement;
+    const groups = Array.from(document.querySelectorAll<HTMLTableSectionElement>('tbody[data-group]'));
+    let mode = 'all';
 
-      function applyFilter() {
-        const q = searchEl.value.trim().toLowerCase();
-        const mode = filterEl.value;
-        let visible = 0;
+    function matches(row: HTMLElement): boolean {
+      if (mode === 'vps') return row.dataset.managed === '0';
+      if (mode === 'managed') return row.dataset.managed === '1';
+      if (mode === '1click') return row.dataset.oneclick === '1';
+      if (mode === 'non-affiliate') return row.dataset.affiliate === '0';
+      return true;
+    }
 
-        cards.forEach((card) => {
-          const textMatch = !q || card.dataset.text.includes(q);
-          let catMatch = true;
-          if (mode === 'vps') catMatch = card.dataset.vps === '1';
-          if (mode === '1click') catMatch = card.dataset.oneclick === '1';
-          if (mode === 'managed') catMatch = card.dataset.managed === '1';
-          if (mode === 'non-affiliate') catMatch = card.dataset.affiliate === '0';
-
-          const show = textMatch && catMatch;
-          card.hidden = !show;
-          const row = document.querySelector(`[data-row-id="${card.dataset.id}"]`);
-          if (row) row.hidden = !show;
-          if (show) visible += 1;
-        });
-
-        emptyEl.hidden = visible > 0;
-        window.flowcostTrack && window.flowcostTrack('hosting_filter_changed', { mode, visible });
-      }
-
-      searchEl.addEventListener('compositionstart', () => { composing = true; });
-      searchEl.addEventListener('compositionend', () => { composing = false; applyFilter(); });
-      searchEl.addEventListener('input', () => { if (!composing) applyFilter(); });
-      filterEl.addEventListener('change', applyFilter);
-      resetEl.addEventListener('click', () => {
-        searchEl.value = '';
-        filterEl.value = 'all';
-        applyFilter();
+    function apply() {
+      const key = sortEl.value === 'perGb' ? 'perGb' : sortEl.value === 'renewal' ? 'renewal' : 'twoYear';
+      let visible = 0;
+      groups.forEach((group) => {
+        const rows = Array.from(group.querySelectorAll<HTMLTableRowElement>('tr[data-row]'));
+        rows
+          .sort((a, b) => Number(a.dataset[key]) - Number(b.dataset[key]))
+          .forEach((row) => {
+            const show = matches(row);
+            row.hidden = !show;
+            if (show) visible += 1;
+            group.appendChild(row);
+          });
+        const header = group.querySelector<HTMLTableRowElement>('.table-group');
+        if (header) header.hidden = !rows.some((r) => !r.hidden);
       });
-    })();
+      emptyEl.hidden = visible > 0;
+      (window as any).flowcostTrack?.('hosting_filter_changed', { mode, sort: key, visible });
+    }
+
+    chips.forEach((chip) => {
+      chip.addEventListener('click', () => {
+        mode = chip.dataset.filter ?? 'all';
+        chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+        apply();
+      });
+    });
+    sortEl.addEventListener('change', apply);
+    document.getElementById('host-reset')?.addEventListener('click', () => {
+      mode = 'all';
+      chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.filter === 'all')));
+      apply();
+    });
   </script>
 </BaseLayout>

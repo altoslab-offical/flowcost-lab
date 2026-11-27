@@ -5,7 +5,7 @@ publishedAt: "2026-11-27"
 updatedAt: "2026-11-27"
 category: "hosting"
 readTime: "7 min read"
-keyTakeaway: "Hetzner CX22 ($4.50/mo, 4GB RAM) wins pure price-per-GB with no affiliate markup. Hostinger KVM 1/2 wins 1-click Docker ease if you budget for standard renewal rates."
+keyTakeaway: "Hetzner CX23 ($6.00/mo flat, 4 GB RAM, $1.50/GB) wins pure long-term price-per-GB with no affiliate markup. Hostinger KVM 1/2 wins 1-click Docker ease if you budget for renewal rates."
 sources:
   - label: "Hetzner Cloud Pricing"
     url: "https://www.hetzner.com/cloud/"
@@ -19,18 +19,18 @@ sources:
 
 Searching for the best VPS for n8n turns up dozens of articles hiding one uncomfortable fact: **many low-end VPS hosts advertise `$3–$5/mo` intro rates for 1GB–2GB instances that crash under Puppeteer or double on renewal.**
 
-## 2026 Cost-per-GB RAM Benchmark (4GB Tier)
+## 2026 Cost-per-GB RAM Benchmark (4 GB Tier)
 
 | Provider | Intro /mo | Standard Renewal /mo | Specs | Cost per GB (Renewal) | Relationship |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Hetzner CX22** | `$4.50` | `$4.50` | 4GB / 2 vCPU | `$1.13/GB` | Non-Affiliate (0%) |
-| **Hostinger KVM 1** | `$6.99` | `$13.99` | 4GB / 1 vCPU | `$3.50/GB` | Affiliate Partner |
+| **Hetzner CX23** | `$6.00` | `$6.00` | 4 GB / 2 vCPU | `$1.50/GB` | Non-Affiliate (0%) |
+| **Hostinger KVM 1** | `$6.99` | `$13.99` | 4 GB / 1 vCPU | `$3.50/GB` | Affiliate Partner |
 | **Railway Pro** | Usage-based | `~$12.00+` | Elastic | Usage-metered | Affiliate Partner |
-| **DigitalOcean** | `$24.00` | `$24.00` | 4GB / 2 vCPU | `$6.00/GB` | Affiliate Partner |
+| **DigitalOcean** | `$24.00` | `$24.00` | 4 GB / 2 vCPU | `$6.00/GB` | Affiliate Partner |
 
 ## Which Host Fits Your Team?
 
-1. **Choose Hetzner Cloud (`$4.50/mo`)** if you are comfortable running `docker compose up -d` over SSH, want EU/US/Singapore predictability, and refuse promotional renewal jumps.
-2. **Choose Hostinger KVM (`4GB–8GB`)** if you are migrating from Zapier/Make and prefer a pre-provisioned n8n template before tuning custom Caddy/Postgres configs later.
+1. **Choose Hetzner Cloud (`CX23 $6.00/mo` flat or `CX33 8 GB $9.50/mo`)** if you are comfortable running `docker compose up -d` over SSH, want EU/US/Singapore predictability, and refuse promotional renewal jumps.
+2. **Choose Hostinger KVM (`4 GB–8 GB`)** if you are migrating from Zapier/Make and prefer a pre-provisioned n8n template before tuning custom Caddy/Postgres configs later.
 3. **Choose Railway** if you already manage Redis + Postgres workers in Git and do not want to maintain Ubuntu security updates.
 4. **Choose DigitalOcean** if your company compliance requires SOC-mapped VPC firewalls and standardized US/APAC team billing.

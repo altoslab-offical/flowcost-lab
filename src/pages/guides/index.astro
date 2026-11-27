@@ -1,43 +1,43 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumb from '../../components/Breadcrumb.astro';
-import AffiliateDisclosure from '../../components/AffiliateDisclosure.astro';
 import { getCollection } from 'astro:content';
 import { withBase } from '../../lib/url';
 
 const guides = (await getCollection('guides')).sort((a, b) => b.data.updatedAt.localeCompare(a.data.updatedAt));
+const CATEGORY_LABEL: Record<string, string> = {
+  pricing: 'Pricing',
+  hosting: 'Hosting',
+  architecture: 'Architecture',
+  migration: 'Migration',
+};
 ---
 
 <BaseLayout
-  title="AI Workflow Cost & n8n Self-Hosting Guides"
-  description="Deep technical comparisons on Zapier vs Make vs n8n pricing, RAM sizing, OOM debugging, and production Docker Compose architecture."
+  title="n8n, Make & Zapier Cost and Self-Hosting Guides"
+  description="Technical comparisons on Zapier vs Make vs n8n pricing, RAM sizing, OOM debugging, and production Docker Compose architecture."
   canonicalPath="/guides/"
 >
   <Breadcrumb items={[{ label: 'Guides' }]} />
 
-  <section class="panel" style="margin-bottom:1.25rem;">
-    <span class="eyebrow">6 Deep-Dive Engineering Playbooks</span>
-    <h1>Workflow Billing &amp; Self-Hosting Guides</h1>
-    <p class="lead">
-      Every guide is backed by reproducible math, verified official pricing pages, and copy-pasteable Docker configurations.
-    </p>
-  </section>
+  <header class="page-head">
+    <h1>Guides</h1>
+    <p class="lead">Billing math and self-hosting setups, each backed by the official pricing pages it cites.</p>
+  </header>
 
-  <AffiliateDisclosure />
-
-  <section class="grid-2">
+  <div class="grid-2">
     {guides.map((guide) => (
-      <article class="panel">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.5rem;">
-          <span class="badge badge-accent">{guide.data.category}</span>
-          <span style="font-size:0.8rem; color:var(--ink-muted);">{guide.data.readTime} · {guide.data.updatedAt}</span>
+      <article class="card" style="display:flex; flex-direction:column; gap:0.6rem;">
+        <div class="section-head" style="margin:0;">
+          <span class="badge">{CATEGORY_LABEL[guide.data.category] ?? guide.data.category}</span>
+          <span class="cell-sub">{guide.data.readTime} · {guide.data.updatedAt}</span>
         </div>
-        <h2><a href={withBase(`/guides/${guide.slug}/`)}>{guide.data.title}</a></h2>
-        <p style="font-size:0.92rem; color:var(--ink-secondary);">{guide.data.description}</p>
-        <div class="panel-muted" style="font-size:0.84rem; margin-top:0.75rem;">
-          <strong>Key Takeaway:</strong> {guide.data.keyTakeaway}
-        </div>
+        <h2 style="font-size:1.2rem; margin:0;">
+          <a href={withBase(`/guides/${guide.slug}/`)} style="color:var(--ink); text-decoration:none;">{guide.data.title}</a>
+        </h2>
+        <p style="margin:0; color:var(--ink-secondary); font-size:0.94rem;">{guide.data.keyTakeaway}</p>
+        <a href={withBase(`/guides/${guide.slug}/`)} style="margin-top:auto; font-weight:600; font-size:0.92rem;">Read guide →</a>
       </article>
     ))}
-  </section>
+  </div>
 </BaseLayout>

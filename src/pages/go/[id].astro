@@ -22,13 +22,13 @@ const { offer } = Astro.props;
   canonicalPath={`/go/${offer.id}/`}
 >
   <section class="panel" style="max-width:40rem; margin:2rem auto;">
-    <span class="eyebrow">Sponsored Partner Outbound Notice</span>
+    <span class="eyebrow">Affiliate link</span>
     <h1>{offer.name}</h1>
     <p class="lead">
       You are leaving FlowCost Lab for the official {offer.name} page. If you upgrade via this link, FlowCost Lab may earn a referral commission at zero added cost to you.
     </p>
     <p style="font-size:0.9rem; color:var(--ink-secondary); margin-bottom:1.25rem;">
-      <strong>Relationship Note:</strong> {offer.commission_note}. Always double-check renewal pricing (${offer.renewal_monthly_usd.toFixed(2)}/mo) and compare against non-affiliate Hetzner before paying.
+      <strong>What we earn:</strong> {offer.commission_note}. Always double-check renewal pricing (${offer.renewal_monthly_usd.toFixed(2)}/mo) and compare against non-affiliate Hetzner before paying.
     </p>
     <div style="display:flex; flex-wrap:wrap; gap:0.75rem;">
       <a
@@ -38,7 +38,7 @@ const { offer } = Astro.props;
       >
         Continue to {offer.name} ↗
       </a>
-      <a class="btn" href={withBase('/hosting/')}>Back to Comparison Matrix</a>
+      <a class="btn" href={withBase('/hosting/')}>Back to the VPS matrix</a>
     </div>
   </section>
 </BaseLayout>

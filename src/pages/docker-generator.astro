@@ -4,7 +4,9 @@ import Breadcrumb from '../components/Breadcrumb.astro';
 import AffiliateDisclosure from '../components/AffiliateDisclosure.astro';
 import OfferCard from '../components/OfferCard.astro';
 import offers from '../data/offers.json';
+import site from '../data/site.json';
 import { generateDockerStack } from '../lib/dockerGenerator';
+import { withBase } from '../lib/url';
 
 const initial = generateDockerStack({
   mode: 'single',
@@ -21,239 +23,228 @@ const hostOffers = offers.filter((o) => ['hetzner-cloud', 'hostinger-kvm', 'rail
 
 <BaseLayout
   title="n8n RAM Sizer & Docker Compose Generator"
-  description="Size safe VPS RAM/vCPU and generate a hardened PostgreSQL 16 + Caddy + optional Redis Queue Mode docker-compose.yml pinned to n8nio/n8n:2.49.7."
+  description={`Size VPS RAM and vCPU for n8n, then generate a PostgreSQL 16 + Caddy (optional Redis queue mode) docker-compose.yml pinned to ${site.n8nLatestRelease.dockerImage}.`}
   canonicalPath="/docker-generator/"
 >
-  <Breadcrumb items={[{ label: 'Docker & RAM Generator' }]} />
+  <Breadcrumb items={[{ label: 'Docker generator' }]} />
 
-  <section class="panel" style="margin-bottom:1.25rem;">
-    <span class="eyebrow">Pinned to n8nio/n8n:2.49.7 + postgres:16-alpine</span>
-    <h1>n8n RAM Sizer &amp; Production Docker Generator</h1>
+  <header class="page-head">
+    <h1>n8n Docker Compose generator</h1>
     <p class="lead">
-      Avoid SQLite lockups and 2GB OOM crashes. Configure your concurrency, browser automation, and TLS ingress to generate ready-to-run configuration files.
+      Answer three questions. Get RAM sizing and production files pinned to <code>{site.n8nLatestRelease.dockerImage}</code> and <code>postgres:16-alpine</code>.
     </p>
+  </header>
 
-    <div class="form-grid" style="margin-bottom:1rem;">
-      <div class="field">
-        <label for="dg-mode">Execution Architecture</label>
-        <select id="dg-mode">
-          <option value="single" selected>Single Container + Postgres (Simple)</option>
-          <option value="queue">Redis Queue Mode + Dedicated Worker (Scale)</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="dg-conc">Peak Concurrent Executions</label>
-        <input id="dg-conc" type="number" min="1" max="200" step="1" value="10" />
-      </div>
-      <div class="field">
-        <label for="dg-domain">Public Webhook Domain</label>
-        <input id="dg-domain" type="text" value="n8n.example.com" />
-      </div>
-      <div class="field">
-        <label for="dg-tls">HTTPS Ingress Method</label>
-        <select id="dg-tls">
-          <option value="caddy" selected>Caddy Automatic Let's Encrypt TLS</option>
-          <option value="cloudflare-tunnel">Cloudflare Tunnel (Zero Public Ports)</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="dg-tz">Scheduler Timezone (TZ)</label>
-        <input id="dg-tz" type="text" value="UTC" />
-      </div>
-      <div class="field" style="justify-content:flex-end;">
+  <div class="tool-layout">
+    <form class="card tool-inputs" aria-label="Stack options" onsubmit="return false">
+      <fieldset>
+        <legend class="step-legend"><span class="step-no">1</span>Architecture</legend>
+        <div class="option-grid">
+          <label class="option-card">
+            <input type="radio" name="dg-mode" value="single" checked />
+            <span class="option-title">Single container</span>
+            <span class="option-desc">n8n + Postgres</span>
+          </label>
+          <label class="option-card">
+            <input type="radio" name="dg-mode" value="queue" />
+            <span class="option-title">Queue mode</span>
+            <span class="option-desc">+ Redis + worker</span>
+          </label>
+        </div>
+        <p id="dg-auto-queue" class="callout callout-warn" style="margin:0.6rem 0 0; font-size:0.85rem;" hidden>
+          Switched to queue mode: 25+ concurrent executions need a dedicated worker.
+        </p>
+      </fieldset>
+
+      <fieldset>
+        <legend class="step-legend"><span class="step-no">2</span>Workload</legend>
+        <div class="field" style="margin-bottom:0.5rem;">
+          <label for="dg-conc">Peak concurrent executions</label>
+          <input id="dg-conc" type="number" inputmode="numeric" min="1" max="200" step="1" value="10" />
+          <span class="field-hint">25 or more switches to queue mode automatically.</span>
+        </div>
         <label class="check-field" for="dg-chromium">
           <input id="dg-chromium" type="checkbox" />
-          <span>Headless Chromium / Puppeteer Nodes</span>
+          <span>Headless Chromium / Puppeteer nodes</span>
         </label>
+        <label class="check-field" for="dg-payloads">
+          <input id="dg-payloads" type="checkbox" />
+          <span>Large PDF or multi-MB JSON payloads</span>
+        </label>
+      </fieldset>
+
+      <fieldset class="form-grid">
+        <legend class="step-legend"><span class="step-no">3</span>Network</legend>
+        <div class="field">
+          <label for="dg-domain">Webhook domain</label>
+          <input id="dg-domain" class="mono" type="text" value="n8n.example.com" autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="field">
+          <label for="dg-tls">HTTPS</label>
+          <select id="dg-tls">
+            <option value="caddy" selected>Caddy with automatic Let's Encrypt</option>
+            <option value="cloudflare-tunnel">Cloudflare Tunnel (no open ports)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="dg-tz">Timezone</label>
+          <input id="dg-tz" class="mono" type="text" value="UTC" autocomplete="off" spellcheck="false" />
+        </div>
+      </fieldset>
+    </form>
+
+    <section class="tool-output" aria-label="Generated stack">
+      <div class="stat-grid" aria-live="polite">
+        <div class="stat"><div class="stat-label">Min RAM</div><div class="stat-value" id="out-ram">{initial.minRamGb} GB</div></div>
+        <div class="stat"><div class="stat-label">Min vCPU</div><div class="stat-value" id="out-cpu">{initial.minVcpu}</div></div>
+        <div class="stat"><div class="stat-label">Concurrency limit</div><div class="stat-value" id="out-limit">{initial.recommendedConcurrencyLimit}</div></div>
+        <div class="stat"><div class="stat-label">OOM risk</div><div class="stat-value is-good" id="out-risk" style="font-family:var(--font-sans); font-size:1.25rem; padding-top:0.2rem;">Low</div></div>
       </div>
-    </div>
+      <p id="out-oom" style="margin:0; color:var(--ink-secondary); font-size:0.94rem;">{initial.oomWarning}</p>
 
-    <label class="check-field" for="dg-payloads" style="max-width:28rem;">
-      <input id="dg-payloads" type="checkbox" />
-      <span>Large Binary PDF / Multi-MB JSON Payloads</span>
-    </label>
-  </section>
-
-  <section class="grid-3" style="margin-bottom:1.25rem;" aria-live="polite">
-    <div class="panel-muted">
-      <div style="font-size:0.8rem; color:var(--ink-muted);">Minimum Safe RAM</div>
-      <div id="out-ram" class="num" style="font-size:1.45rem; font-weight:700; color:var(--accent-strong);">{initial.minRamGb} GB RAM</div>
-    </div>
-    <div class="panel-muted">
-      <div style="font-size:0.8rem; color:var(--ink-muted);">Minimum CPU &amp; Concurrency Limit</div>
-      <div id="out-cpu" class="num" style="font-size:1.45rem; font-weight:700;">{initial.minVcpu} vCPU · limit {initial.recommendedConcurrencyLimit}</div>
-    </div>
-    <div class="panel-muted">
-      <div style="font-size:0.8rem; color:var(--ink-muted);">OOM &amp; Stability Guardrail</div>
-      <div id="out-oom" style="font-size:0.88rem; color:var(--ink-secondary);">{initial.oomWarning}</div>
-    </div>
-  </section>
-
-  <section class="panel" style="margin-bottom:1.5rem;">
-    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.75rem; margin-bottom:0.85rem;">
-      <div role="tablist" aria-label="Generated configuration files" style="display:flex; flex-wrap:wrap; gap:0.45rem;">
-        <button type="button" class="btn btn-primary btn-sm" role="tab" aria-selected="true" data-tab="compose">docker-compose.yml</button>
-        <button type="button" class="btn btn-sm" role="tab" aria-selected="false" data-tab="caddy">Caddyfile / Ingress</button>
-        <button type="button" class="btn btn-sm" role="tab" aria-selected="false" data-tab="env">.env.example</button>
+      <div class="code-viewer">
+        <div class="code-toolbar">
+          <div class="code-tabs" role="tablist" aria-label="Generated files">
+            <button type="button" class="code-tab" role="tab" id="tab-compose" aria-controls="dg-code" aria-selected="true" data-tab="compose">docker-compose.yml</button>
+            <button type="button" class="code-tab" role="tab" id="tab-caddy" aria-controls="dg-code" aria-selected="false" tabindex="-1" data-tab="caddy">Caddyfile</button>
+            <button type="button" class="code-tab" role="tab" id="tab-env" aria-controls="dg-code" aria-selected="false" tabindex="-1" data-tab="env">.env.example</button>
+          </div>
+          <div class="code-actions">
+            <button type="button" id="dg-copy" class="code-btn">Copy</button>
+            <button type="button" id="dg-download" class="code-btn code-btn-primary">Download file</button>
+          </div>
+        </div>
+        <pre id="dg-code" role="tabpanel" aria-labelledby="tab-compose" tabindex="0">{initial.dockerComposeYml}</pre>
+        <div class="code-foot">
+          Run with <code>docker compose up -d</code> after filling in <code>.env</code> ·
+          <a href={withBase('/guides/n8n-docker-compose-postgres-caddy-guide/')}>Full setup guide</a>
+        </div>
       </div>
-      <div style="display:flex; flex-wrap:wrap; gap:0.5rem;">
-        <button type="button" id="dg-copy" class="btn btn-sm">Copy Active File</button>
-        <button type="button" id="dg-download" class="btn btn-sm">Download Active File</button>
-      </div>
+    </section>
+  </div>
+
+  <section class="section" style="margin-top:3rem;">
+    <div class="section-head">
+      <h2>Hosts with enough RAM</h2>
+      <a href={withBase('/hosting/')}>Compare all hosts</a>
     </div>
-
-    <pre id="dg-code" class="code-block">{initial.dockerComposeYml}</pre>
-  </section>
-
-  <AffiliateDisclosure />
-
-  <section>
-    <h2>Compatible 4GB–8GB VPS Providers</h2>
+    <AffiliateDisclosure />
     <div class="grid-2">
       {hostOffers.map((offer) => <OfferCard offer={offer} surface="docker-generator" />)}
     </div>
   </section>
 
-  <div id="dg-toast" class="toast" hidden role="status" aria-live="polite">Copied to clipboard</div>
+  <div id="dg-toast" class="toast" hidden role="status" aria-live="polite">Copied</div>
 
-  <script is:inline>
-    (() => {
-      const el = (id) => document.getElementById(id);
-      const modeEl = el('dg-mode');
-      const concEl = el('dg-conc');
-      const domEl = el('dg-domain');
-      const tlsEl = el('dg-tls');
-      const tzEl = el('dg-tz');
-      const chromEl = el('dg-chromium');
-      const payEl = el('dg-payloads');
-      const codeEl = el('dg-code');
+  <script>
+    import { generateDockerStack, type DockerStackOutput, type TlsMode } from '../lib/dockerGenerator';
 
-      let activeTab = 'compose';
-      let currentFiles = {};
+    const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+    const concEl = $<HTMLInputElement>('dg-conc');
+    const domEl = $<HTMLInputElement>('dg-domain');
+    const tlsEl = $<HTMLSelectElement>('dg-tls');
+    const tzEl = $<HTMLInputElement>('dg-tz');
+    const chromEl = $<HTMLInputElement>('dg-chromium');
+    const payEl = $<HTMLInputElement>('dg-payloads');
+    const codeEl = $('dg-code');
+    const modeEls = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="dg-mode"]'));
+    const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-tab]'));
 
-      function sanitizeHost(raw) {
-        const clean = String(raw || '').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '').replace(/[^a-zA-Z0-9.-]/g, '');
-        return clean || 'n8n.example.com';
+    type TabKey = 'compose' | 'caddy' | 'env';
+    const FILE_NAMES: Record<TabKey, string> = { compose: 'docker-compose.yml', caddy: 'Caddyfile', env: '.env.example' };
+    let activeTab: TabKey = 'compose';
+    let output: DockerStackOutput;
+
+    function fileContent(tab: TabKey): string {
+      if (tab === 'caddy') return output.caddyfile;
+      if (tab === 'env') return output.envExample;
+      return output.dockerComposeYml;
+    }
+
+    function build() {
+      const requestedMode = modeEls.find((el) => el.checked)?.value === 'queue' ? 'queue' : 'single';
+      output = generateDockerStack({
+        mode: requestedMode,
+        concurrentExecutions: Number(concEl.value),
+        headlessChromium: chromEl.checked,
+        largePayloads: payEl.checked,
+        domain: domEl.value,
+        timezone: tzEl.value,
+        tlsMode: (tlsEl.value === 'cloudflare-tunnel' ? 'cloudflare-tunnel' : 'caddy') as TlsMode,
+      });
+
+      // The engine forces queue mode at >= 25 concurrent executions; say so instead of silently flipping the radio.
+      $('dg-auto-queue').hidden = !(requestedMode === 'single' && output.mode === 'queue');
+
+      $('out-ram').textContent = `${output.minRamGb} GB`;
+      $('out-cpu').textContent = String(output.minVcpu);
+      $('out-limit').textContent = String(output.recommendedConcurrencyLimit);
+      const risky = output.minRamGb > 4;
+      const riskEl = $('out-risk');
+      riskEl.textContent = risky ? 'Elevated' : 'Low';
+      riskEl.classList.toggle('is-good', !risky);
+      riskEl.classList.toggle('is-warn', risky);
+      $('out-oom').textContent = output.oomWarning;
+      codeEl.textContent = fileContent(activeTab);
+      (window as any).flowcostTrack?.('docker_stack_generated', { mode: output.mode, ram: output.minRamGb, tls: tlsEl.value });
+    }
+
+    function selectTab(tab: HTMLButtonElement, focus = false) {
+      activeTab = (tab.dataset.tab as TabKey) ?? 'compose';
+      tabs.forEach((t) => {
+        const selected = t === tab;
+        t.setAttribute('aria-selected', String(selected));
+        t.tabIndex = selected ? 0 : -1;
+      });
+      codeEl.setAttribute('aria-labelledby', tab.id);
+      codeEl.textContent = fileContent(activeTab);
+      if (focus) tab.focus();
+    }
+
+    tabs.forEach((tab, index) => {
+      tab.addEventListener('click', () => selectTab(tab));
+      tab.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return;
+        event.preventDefault();
+        const next = (index + (event.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length;
+        selectTab(tabs[next], true);
+      });
+    });
+
+    [concEl, domEl, tlsEl, tzEl, chromEl, payEl, ...modeEls].forEach((node) => {
+      node.addEventListener('input', build);
+      node.addEventListener('change', build);
+    });
+
+    function toast(message: string) {
+      const el = $('dg-toast');
+      el.textContent = message;
+      el.hidden = false;
+      window.setTimeout(() => {
+        el.hidden = true;
+      }, 2200);
+    }
+
+    $('dg-copy').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(fileContent(activeTab));
+        toast(`Copied ${FILE_NAMES[activeTab]}`);
+        (window as any).flowcostTrack?.('docker_file_copied', { file: FILE_NAMES[activeTab] });
+      } catch {
+        toast('Copy failed. Select the code and copy it manually.');
       }
+    });
 
-      function sanitizeTz(raw) {
-        const clean = String(raw || '').trim().replace(/[^a-zA-Z0-9_/+.-]/g, '');
-        return clean || 'UTC';
-      }
+    $('dg-download').addEventListener('click', () => {
+      const blob = new Blob([fileContent(activeTab)], { type: 'text/plain;charset=utf-8' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = FILE_NAMES[activeTab];
+      link.click();
+      URL.revokeObjectURL(link.href);
+      (window as any).flowcostTrack?.('docker_file_downloaded', { file: FILE_NAMES[activeTab] });
+    });
 
-      function buildFiles() {
-        const conc = Math.min(200, Math.max(1, Math.round(Number(concEl.value) || 1)));
-        const useQueue = modeEl.value === 'queue' || conc >= 25;
-        const host = sanitizeHost(domEl.value);
-        const tz = sanitizeTz(tzEl.value);
-        const tls = tlsEl.value;
-        const chrom = chromEl.checked;
-        const pay = payEl.checked;
-
-        let ram = 4;
-        let vcpu = 2;
-        if (useQueue || chrom || pay || conc > 20) {
-          ram = 8;
-          vcpu = 4;
-        }
-        if (useQueue && chrom && conc >= 40) {
-          ram = 16;
-          vcpu = 4;
-        }
-        const limit = useQueue ? Math.max(10, Math.min(50, conc)) : Math.min(10, conc);
-
-        const reasons = [];
-        if (chrom) reasons.push('Headless Chromium adds 300-600MB RAM per active browser');
-        if (pay) reasons.push('Large binary/JSON payloads expand V8 heap');
-        if (useQueue) reasons.push('Queue mode runs main + worker + Redis + Postgres concurrently');
-
-        const oomText = reasons.length
-          ? `Avoid 2GB VPS instances: ${reasons.join('; ')}. Provision >=${ram}GB RAM (${vcpu} vCPU) + 2GB emergency swap.`
-          : 'Baseline 4GB RAM / 2 vCPU comfortably runs pinned n8n + Postgres 16 above the 2GB OOM danger zone.';
-
-        el('out-ram').textContent = `${ram} GB RAM`;
-        el('out-cpu').textContent = `${vcpu} vCPU · limit ${limit}`;
-        el('out-oom').textContent = oomText;
-
-        const queueEnv = useQueue
-          ? `      - EXECUTIONS_MODE=queue\n      - QUEUE_BULL_REDIS_HOST=redis\n      - QUEUE_BULL_REDIS_PORT=6379\n      - N8N_CONCURRENCY_PRODUCTION_LIMIT=${limit}\n      - OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS=true`
-          : `      - N8N_CONCURRENCY_PRODUCTION_LIMIT=${limit}`;
-
-        const queueDep = useQueue ? `      redis:\n        condition: service_healthy\n` : '';
-        const portBlock = tls === 'cloudflare-tunnel' ? `    ports:\n      - "127.0.0.1:5678:5678"\n` : `    expose:\n      - "5678"\n`;
-
-        const workerBlock = useQueue
-          ? `  redis:\n    image: redis:7-alpine\n    restart: unless-stopped\n    command: ["redis-server", "--appendonly", "yes"]\n    volumes:\n      - redis_data:/data\n    healthcheck:\n      test: ["CMD", "redis-cli", "ping"]\n      interval: 10s\n      timeout: 5s\n      retries: 5\n\n  n8n-worker:\n    image: n8nio/n8n:2.49.7\n    restart: unless-stopped\n    command: worker --concurrency=${limit}\n    environment:\n      - DB_TYPE=postgresdb\n      - DB_POSTGRESDB_HOST=postgres\n      - DB_POSTGRESDB_PORT=5432\n      - DB_POSTGRESDB_DATABASE=\${POSTGRES_DB}\n      - DB_POSTGRESDB_USER=\${POSTGRES_USER}\n      - DB_POSTGRESDB_PASSWORD=\${POSTGRES_PASSWORD}\n      - N8N_ENCRYPTION_KEY=\${N8N_ENCRYPTION_KEY}\n      - EXECUTIONS_MODE=queue\n      - QUEUE_BULL_REDIS_HOST=redis\n      - QUEUE_BULL_REDIS_PORT=6379\n      - N8N_CONCURRENCY_PRODUCTION_LIMIT=${limit}\n      - GENERIC_TIMEZONE=\${GENERIC_TIMEZONE}\n    volumes:\n      - n8n_data:/home/node/.n8n\n    depends_on:\n      postgres:\n        condition: service_healthy\n      redis:\n        condition: service_healthy\n\n`
-          : '';
-
-        const caddyBlock = tls === 'caddy'
-          ? `  caddy:\n    image: caddy:2.8-alpine\n    restart: unless-stopped\n    ports:\n      - "80:80"\n      - "443:443"\n    volumes:\n      - caddy_data:/data\n      - caddy_config:/config\n      - ./Caddyfile:/etc/caddy/Caddyfile:ro\n    depends_on:\n      - n8n\n\n`
-          : '';
-
-        const volumes = [
-          '  postgres_data:',
-          '  n8n_data:',
-          ...(useQueue ? ['  redis_data:'] : []),
-          ...(tls === 'caddy' ? ['  caddy_data:', '  caddy_config:'] : []),
-        ].join('\n');
-
-        const compose = `services:\n  postgres:\n    image: postgres:16-alpine\n    restart: unless-stopped\n    environment:\n      - POSTGRES_USER=\${POSTGRES_USER}\n      - POSTGRES_PASSWORD=\${POSTGRES_PASSWORD}\n      - POSTGRES_DB=\${POSTGRES_DB}\n    volumes:\n      - postgres_data:/var/lib/postgresql/data\n    healthcheck:\n      test: ["CMD-SHELL", "pg_isready -h localhost -U \${POSTGRES_USER} -d \${POSTGRES_DB}"]\n      interval: 10s\n      timeout: 5s\n      retries: 5\n\n  n8n:\n    image: n8nio/n8n:2.49.7\n    restart: unless-stopped\n${portBlock}    environment:\n      - DB_TYPE=postgresdb\n      - DB_POSTGRESDB_HOST=postgres\n      - DB_POSTGRESDB_PORT=5432\n      - DB_POSTGRESDB_DATABASE=\${POSTGRES_DB}\n      - DB_POSTGRESDB_USER=\${POSTGRES_USER}\n      - DB_POSTGRESDB_PASSWORD=\${POSTGRES_PASSWORD}\n      - N8N_ENCRYPTION_KEY=\${N8N_ENCRYPTION_KEY}\n      - N8N_HOST=${host}\n      - N8N_PORT=5678\n      - N8N_PROTOCOL=https\n      - WEBHOOK_URL=https://${host}/\n      - GENERIC_TIMEZONE=${tz}\n      - N8N_PROXY_HOPS=1\n      - N8N_METRICS=true\n${queueEnv}\n    volumes:\n      - n8n_data:/home/node/.n8n\n    depends_on:\n      postgres:\n        condition: service_healthy\n${queueDep}\n${workerBlock}${caddyBlock}volumes:\n${volumes}\n`;
-
-        const caddyfile = tls === 'caddy'
-          ? `${host} {\n  reverse_proxy n8n:5678 {\n    flush_interval -1\n  }\n  encode gzip\n}\n`
-          : `# Cloudflare Tunnel ingress mode (no ports 80/443 exposed)\n# Route ${host} -> http://127.0.0.1:5678 in cloudflared\n`;
-
-        const envFile = `# Copy to .env and replace placeholders before: docker compose up -d\nN8N_ENCRYPTION_KEY=CHANGE_ME_32_CHAR_RANDOM_HEX\nPOSTGRES_USER=n8n_admin\nPOSTGRES_PASSWORD=CHANGE_ME_STRONG_POSTGRES_PASSWORD\nPOSTGRES_DB=n8n_prod\nN8N_HOST=${host}\nGENERIC_TIMEZONE=${tz}\n`;
-
-        currentFiles = {
-          compose: { name: 'docker-compose.yml', content: compose },
-          caddy: { name: 'Caddyfile', content: caddyfile },
-          env: { name: '.env.example', content: envFile },
-        };
-        codeEl.textContent = currentFiles[activeTab].content;
-        window.flowcostTrack && window.flowcostTrack('docker_stack_generated', { mode: useQueue ? 'queue' : 'single', ram, tls });
-      }
-
-      document.querySelectorAll('[data-tab]').forEach((tabBtn) => {
-        tabBtn.addEventListener('click', () => {
-          activeTab = tabBtn.getAttribute('data-tab');
-          document.querySelectorAll('[data-tab]').forEach((b) => {
-            const selected = b === tabBtn;
-            b.setAttribute('aria-selected', selected ? 'true' : 'false');
-            b.classList.toggle('btn-primary', selected);
-          });
-          codeEl.textContent = currentFiles[activeTab].content;
-        });
-      });
-
-      [modeEl, concEl, domEl, tlsEl, tzEl, chromEl, payEl].forEach((node) => {
-        node.addEventListener('input', buildFiles);
-        node.addEventListener('change', buildFiles);
-      });
-
-      el('dg-copy').addEventListener('click', async () => {
-        try {
-          await navigator.clipboard.writeText(currentFiles[activeTab].content);
-          const toast = el('dg-toast');
-          toast.textContent = `Copied ${currentFiles[activeTab].name}`;
-          toast.hidden = false;
-          setTimeout(() => { toast.hidden = true; }, 2200);
-          window.flowcostTrack && window.flowcostTrack('docker_file_copied', { file: currentFiles[activeTab].name });
-        } catch (_) {}
-      });
-
-      el('dg-download').addEventListener('click', () => {
-        const file = currentFiles[activeTab];
-        const blob = new Blob([file.content], { type: 'text/plain;charset=utf-8' });
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = file.name;
-        link.click();
-        URL.revokeObjectURL(link.href);
-        window.flowcostTrack && window.flowcostTrack('docker_file_downloaded', { file: file.name });
-      });
-
-      buildFiles();
-    })();
+    build();
   </script>
 </BaseLayout>

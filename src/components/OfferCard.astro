@@ -28,47 +28,46 @@ interface Props {
 const { offer, surface = 'hosting-grid' } = Astro.props;
 const href = offer.is_affiliate ? withBase(`/go/${offer.id}/`) : offer.destination_url;
 const relAttr = offer.is_affiliate ? 'sponsored nofollow noopener noreferrer' : 'noopener noreferrer';
+const hasPromo = offer.renewal_monthly_usd > offer.intro_monthly_usd;
 ---
 
-<article class="panel offer-card" data-offer-id={offer.id}>
-  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; margin-bottom:0.65rem;">
+<article class="card offer-card" data-offer-id={offer.id}>
+  <div class="offer-head">
     <div>
       <span class={offer.is_affiliate ? 'badge badge-accent' : 'badge badge-good'}>
-        {offer.is_affiliate ? offer.badge : 'Non-Affiliate Pick'}
+        {offer.is_affiliate ? 'Affiliate link' : 'We earn nothing'}
       </span>
-      <h3 style="margin:0.45rem 0 0.15rem;">{offer.name}</h3>
-      <div style="font-size:0.84rem; color:var(--ink-muted);">{offer.category}</div>
+      <h3>{offer.name}</h3>
+      <div class="cell-sub">{offer.category}</div>
     </div>
-    <div style="text-align:right;">
-      <div class="num" style="font-size:1.35rem; font-weight:700;">${offer.intro_monthly_usd.toFixed(2)}<span style="font-size:0.82rem; font-weight:400; color:var(--ink-muted);">/mo</span></div>
-      <div class="num" style="font-size:0.78rem; color:var(--ink-muted);">
-        Renewal: ${offer.renewal_monthly_usd.toFixed(2)}/mo
-      </div>
+    <div class="offer-price">
+      <strong>${offer.intro_monthly_usd.toFixed(2)}</strong><span class="cell-sub">/mo</span>
+      {hasPromo && <div class="cell-sub num">renews ${offer.renewal_monthly_usd.toFixed(2)}</div>}
     </div>
   </div>
 
-  <p style="font-size:0.9rem; color:var(--ink-secondary); margin:0 0 0.65rem;">{offer.best_for}</p>
+  <p style="margin:0; color:var(--ink-secondary); font-size:0.92rem;">{offer.best_for}</p>
 
-  <div style="display:flex; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.75rem;">
-    {offer.ram_gb > 0 && <span class="badge num">{offer.ram_gb}GB RAM</span>}
+  <div class="chip-row" style="gap:0.35rem;">
+    {offer.ram_gb > 0 && <span class="badge num">{offer.ram_gb} GB RAM</span>}
     {offer.vcpu > 0 && <span class="badge num">{offer.vcpu} vCPU</span>}
-    {offer.one_click_n8n && <span class="badge badge-good">1-Click n8n/Docker</span>}
+    {offer.one_click_n8n && <span class="badge">1-click n8n</span>}
   </div>
 
-  <p style="font-size:0.83rem; color:var(--ink-muted); margin:0 0 0.9rem;">
-    <strong>Caveat:</strong> {offer.caveat}
-  </p>
+  <p class="fine-print" style="margin:0;"><strong>Watch out:</strong> {offer.caveat}</p>
 
-  <div style="display:flex; justify-content:space-between; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+  <div class="offer-foot">
     <a
       class={offer.is_affiliate ? 'btn btn-primary btn-sm' : 'btn btn-sm'}
       href={href}
       rel={relAttr}
       target={offer.is_affiliate ? undefined : '_blank'}
-      onclick={`window.flowcostTrack && window.flowcostTrack('outbound_offer_click', { offer_id: '${offer.id}', is_affiliate: ${offer.is_affiliate}, surface: '${surface}' })`}
+      data-track-offer={offer.id}
+      data-track-affiliate={String(offer.is_affiliate)}
+      data-track-surface={surface}
     >
-      {offer.is_affiliate ? 'View Official Offer →' : 'Visit Direct (0% Commission) ↗'}
+      {offer.is_affiliate ? 'View plan' : `${new URL(offer.destination_url).hostname.replace(/^www\./, '')} ↗`}
     </a>
-    <span style="font-size:0.78rem; color:var(--ink-muted);">{offer.regions}</span>
+    <span class="cell-sub">{offer.regions}</span>
   </div>
 </article>

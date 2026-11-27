@@ -1,8 +1,10 @@
 {
-  "name": "FlowCost Lab",
+  "name": "FlowCost by AltosLab",
+  "brand": "AltosLab",
+  "product": "FlowCost",
   "tagline": "AI Workflow Billing Benchmarks & Production n8n Self-Hosting Calculator",
-  "description": "Independent workflow automation cost benchmarks, Make vs Zapier vs n8n execution math, and verified production Docker Compose stacks.",
-  "email": "hello@flowcostlab.dev",
+  "description": "Independent workflow automation cost benchmarks by AltosLab: Make vs Zapier vs n8n execution math, Hetzner vs VPS pricing, and verified Docker Compose stacks.",
+  "email": "hello@altoslab.dev",
   "analytics": {
     "cloudflareBeaconToken": "",
     "plausibleDomain": ""

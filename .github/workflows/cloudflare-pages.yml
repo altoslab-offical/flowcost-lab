@@ -1,0 +1,57 @@
+name: Deploy FlowCost by AltosLab to Cloudflare Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  cloudflare_pages:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run TypeScript pricing, hosting, and Docker tests
+        run: npm test
+
+      - name: Build static site for Cloudflare Pages (BASE_PATH=/)
+        env:
+          CF_PAGES: "1"
+          SITE_URL: ${{ vars.SITE_URL || 'https://altoslab-flowcost.pages.dev' }}
+          BASE_PATH: "/"
+        run: npm run build
+
+      - name: Run Python tests and strict QA gate for Cloudflare Pages
+        env:
+          CF_PAGES: "1"
+          SITE_URL: ${{ vars.SITE_URL || 'https://altoslab-flowcost.pages.dev' }}
+          BASE_PATH: "/"
+        run: |
+          python3 -m unittest discover -s automation/tests -v
+          python3 automation/qa_gate.py --strict
+
+      - name: Deploy dist to Cloudflare Pages (if API secrets configured)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "INFO: CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID not set yet; Cloudflare build verified and ready for Pages Git Integration or secret upload."
+            exit 0
+          fi
+          npx --yes wrangler@latest pages deploy dist --project-name=altoslab-flowcost

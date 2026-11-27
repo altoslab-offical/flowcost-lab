@@ -1,8 +1,8 @@
-# FlowCost Lab — Product Requirements Document (PRD)
+# FlowCost by AltosLab — Product Requirements Document (PRD)
 
-- **Product Name**: FlowCost Lab (`FlowCost Lab — AI Workflow Billing & n8n Self-Hosting Benchmark Lab`)
-- **Primary Goal**: Build a global English, 95% AI-operated web utility and benchmark authority that compounds organic search, developer shares, and GitHub stars toward **`$300/month` (`~NT$9,500+/month`) stable affiliate & sponsor revenue**.
-- **Domain Status**: Portable static build (`SITE_URL` + `BASE_PATH` env vars + `src/data/site.json`). Day-0 preview runs on `https://altoslab-offical.github.io/flowcost-lab/`; Day-1 production binds to the owner's GoDaddy custom domain on Cloudflare Pages (`$0`, unlimited commercial bandwidth).
+- **Product Name**: FlowCost by AltosLab (`AltosLab / FlowCost — AI Workflow Billing & n8n Self-Hosting Benchmark Lab`)
+- **Primary Goal**: Build a global English, 95% AI-operated web utility and benchmark authority compounding search & GitHub trust under **AltosLab** toward **`$300/month` (`~NT$9,500+/month`) stable affiliate & sponsor revenue**.
+- **Domain Status**: Portable static build (`SITE_URL` + `BASE_PATH` env vars + auto `CF_PAGES=1` detection). Runs on `https://altoslab-offical.github.io/flowcost-lab/` (GitHub Pages) and `https://altoslab-flowcost.pages.dev/` (free Cloudflare Pages) until bound to a GoDaddy custom domain.
 
 ---
 

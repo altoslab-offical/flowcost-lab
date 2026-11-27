@@ -116,3 +116,28 @@ test('generateDockerStack switches to >=8GB, Redis, and n8n-worker in queue mode
   assert.ok(queue.oomWarning.length > 20);
   assert.match(queue.caddyfile, /Cloudflare Tunnel/);
 });
+
+import { readFileSync } from 'node:fs';
+import { renewalCostPerGbUsd, twoYearCostUsd } from '../src/lib/hosting.ts';
+
+test('twoYearCostUsd charges year one at intro and year two at renewal', () => {
+  assert.equal(twoYearCostUsd({ intro_monthly_usd: 6.99, renewal_monthly_usd: 13.99, ram_gb: 4 }), 251.76);
+  assert.equal(twoYearCostUsd({ intro_monthly_usd: 4.5, renewal_monthly_usd: 4.5, ram_gb: 4 }), 108);
+});
+
+test('renewalCostPerGbUsd uses renewal price and skips managed offers', () => {
+  assert.equal(renewalCostPerGbUsd({ intro_monthly_usd: 6.99, renewal_monthly_usd: 13.99, ram_gb: 4 }), 3.5);
+  assert.equal(renewalCostPerGbUsd({ intro_monthly_usd: 24, renewal_monthly_usd: 24, ram_gb: 0 }), null);
+});
+
+test('offers.json cost_per_gb_usd stays consistent with renewal price / RAM', () => {
+  const offers = JSON.parse(readFileSync(new URL('../src/data/offers.json', import.meta.url), 'utf-8'));
+  for (const offer of offers) {
+    if (!offer.ram_gb) continue;
+    const expected = renewalCostPerGbUsd(offer);
+    assert.ok(
+      Math.abs(offer.cost_per_gb_usd - expected) <= 0.01,
+      `${offer.id}: cost_per_gb_usd ${offer.cost_per_gb_usd} should be renewal-based ${expected}`,
+    );
+  }
+});

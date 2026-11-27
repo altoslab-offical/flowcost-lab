@@ -39,7 +39,7 @@
       "id": "self-hosted-n8n",
       "name": "Self-Hosted n8n (Docker)",
       "billingUnit": "Unlimited executions (bound by VPS RAM/CPU)",
-      "entryPaidUsd": 4.5,
+      "entryPaidUsd": 6.0,
       "freeQuota": "100% free software (Sustainable Use License)",
       "pollingRisk": "CPU/network bound only — zero per-check bill shock"
     }
