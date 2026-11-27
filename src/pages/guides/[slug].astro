@@ -1,0 +1,73 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import AffiliateDisclosure from '../../components/AffiliateDisclosure.astro';
+import { getCollection, render } from 'astro:content';
+import { withBase, canonicalUrl } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const guides = await getCollection('guides');
+  return guides.map((guide) => ({
+    params: { slug: guide.slug },
+    props: { guide },
+  }));
+}
+
+const { guide } = Astro.props;
+const { Content } = await render(guide);
+
+const articleLd = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: guide.data.title,
+  description: guide.data.description,
+  datePublished: guide.data.publishedAt,
+  dateModified: guide.data.updatedAt,
+  url: canonicalUrl(`/guides/${guide.slug}/`, Astro.site),
+};
+---
+
+<BaseLayout
+  title={guide.data.title}
+  description={guide.data.description}
+  canonicalPath={`/guides/${guide.slug}/`}
+  jsonLd={articleLd}
+>
+  <Breadcrumb items={[{ label: 'Guides', href: '/guides/' }, { label: guide.data.title }]} />
+
+  <article class="panel">
+    <div class="prose">
+      <div style="display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center; margin-bottom:0.75rem;">
+        <span class="badge badge-accent">{guide.data.category}</span>
+        <span style="font-size:0.84rem; color:var(--ink-muted);">{guide.data.readTime} · Updated {guide.data.updatedAt}</span>
+      </div>
+
+      <h1>{guide.data.title}</h1>
+      <p class="lead">{guide.data.description}</p>
+
+      <div class="panel-muted" style="margin-bottom:1.25rem;">
+        <strong>TL;DR Engineering Conclusion:</strong> {guide.data.keyTakeaway}
+      </div>
+
+      <AffiliateDisclosure />
+
+      <Content />
+
+      <h2>Verify With Live Tools</h2>
+      <div style="display:flex; flex-wrap:wrap; gap:0.65rem; margin:0.75rem 0 1.5rem;">
+        <a class="btn btn-primary btn-sm" href={withBase('/calculator/')}>Model Your Workflow Cost →</a>
+        <a class="btn btn-sm" href={withBase('/docker-generator/')}>Generate n8n Docker Stack</a>
+        <a class="btn btn-sm" href={withBase('/hosting/')}>Compare VPS Matrix</a>
+      </div>
+
+      <h2>Primary Verification Sources</h2>
+      <ul>
+        {guide.data.sources.map((src) => (
+          <li>
+            <a class="source-link" href={src.url} rel="noopener noreferrer" target="_blank">{src.label} ↗</a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </article>
+</BaseLayout>

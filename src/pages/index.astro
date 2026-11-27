@@ -1,0 +1,115 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AffiliateDisclosure from '../components/AffiliateDisclosure.astro';
+import OfferCard from '../components/OfferCard.astro';
+import site from '../data/site.json';
+import offers from '../data/offers.json';
+import pricing from '../data/pricing.json';
+import changelog from '../data/changelog.json';
+import { getCollection } from 'astro:content';
+import { withBase, canonicalUrl } from '../lib/url';
+import { calculateWorkflowCosts } from '../lib/pricingEngine';
+
+const sample = calculateWorkflowCosts({
+  monthlyRuns: 5000,
+  actionStepsPerRun: 8,
+  aiStepsPerRun: 2,
+  triggerMode: 'webhook',
+  seats: 2,
+});
+
+const guides = (await getCollection('guides')).sort((a, b) => b.data.updatedAt.localeCompare(a.data.updatedAt));
+const topOffers = offers.slice(0, 3);
+const latestChanges = changelog.slice(0, 3);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: `${site.name} — AI Workflow Cost Calculator & Docker Generator`,
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Web',
+  url: canonicalUrl('/', Astro.site),
+  description: site.description,
+};
+---
+
+<BaseLayout title={site.name} description={site.description} canonicalPath="/" jsonLd={jsonLd}>
+  <section class="panel hero-card" style="margin-bottom:1.5rem;">
+    <span class="eyebrow">Verified vs {site.n8nLatestRelease.tag} · Updated {pricing.lastVerified}</span>
+    <h1>Stop Guessing AI Workflow Bills Before Scale Hits.</h1>
+    <p class="lead">
+      Zapier bills per step. Make bills dynamic AI credits and active polling checks. n8n Cloud bills per execution.
+      Self-hosted Docker costs a fixed VPS fee. Model your exact monthly cost and generate a hardened Postgres + Caddy stack in seconds.
+    </p>
+    <div style="display:flex; flex-wrap:wrap; gap:0.75rem; margin-bottom:1.25rem;">
+      <a class="btn btn-primary" href={withBase('/calculator/')}>Open Bill-Shock Calculator →</a>
+      <a class="btn" href={withBase('/docker-generator/')}>Generate n8n Docker Compose</a>
+      <a class="btn" href={withBase('/hosting/')}>Compare VPS Price/GB</a>
+    </div>
+
+    <div class="grid-4" aria-label="Sample 5,000 runs x 10 steps AI workflow benchmark">
+      <div class="panel-muted metric-card">
+        <div style="font-size:0.78rem; color:var(--ink-muted);">Zapier (5k runs, 10 steps)</div>
+        <div class="num" style="font-size:1.4rem; font-weight:700; color:var(--danger);">${sample.zapier.monthlyUsd}/mo</div>
+        <div class="num" style="font-size:0.78rem; color:var(--ink-secondary);">{sample.zapier.billableUnits.toLocaleString('en-US')} tasks</div>
+      </div>
+      <div class="panel-muted metric-card">
+        <div style="font-size:0.78rem; color:var(--ink-muted);">Make Credits (no polling)</div>
+        <div class="num" style="font-size:1.4rem; font-weight:700;">${sample.make.monthlyUsd}/mo</div>
+        <div class="num" style="font-size:0.78rem; color:var(--ink-secondary);">{sample.make.billableUnits.toLocaleString('en-US')} credits</div>
+      </div>
+      <div class="panel-muted metric-card">
+        <div style="font-size:0.78rem; color:var(--ink-muted);">n8n Cloud (flat executions)</div>
+        <div class="num" style="font-size:1.4rem; font-weight:700;">${sample.n8nCloud.monthlyUsd}/mo</div>
+        <div class="num" style="font-size:0.78rem; color:var(--ink-secondary);">{sample.n8nCloud.billableUnits.toLocaleString('en-US')} executions</div>
+      </div>
+      <div class="panel-muted metric-card">
+        <div style="font-size:0.78rem; color:var(--ink-muted);">Self-Hosted n8n (4GB VPS)</div>
+        <div class="num" style="font-size:1.4rem; font-weight:700; color:var(--good);">${sample.selfHosted.monthlyUsd}/mo</div>
+        <div class="num" style="font-size:0.78rem; color:var(--good);">Save ${sample.annualSavingsVsZapierUsd.toLocaleString('en-US')}/yr vs Zapier</div>
+      </div>
+    </div>
+  </section>
+
+  <AffiliateDisclosure />
+
+  <section style="margin-bottom:2rem;">
+    <div style="display:flex; justify-content:space-between; align-items:baseline; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.85rem;">
+      <h2>Top Infrastructure Benchmarks</h2>
+      <a class="inline-target" href={withBase('/hosting/')}>View all 6 hosts &amp; filter matrix →</a>
+    </div>
+    <div class="grid-3">
+      {topOffers.map((offer) => <OfferCard offer={offer} surface="home-top3" />)}
+    </div>
+  </section>
+
+  <section class="grid-2" style="margin-bottom:2rem;">
+    <div class="panel">
+      <h2>High-Intent Engineering Guides</h2>
+      <ul style="padding-left:1.1rem; margin:0.5rem 0 0;">
+        {guides.map((guide) => (
+          <li style="margin-bottom:0.55rem;">
+            <a class="inline-target" href={withBase(`/guides/${guide.slug}/`)}>{guide.data.title}</a>
+            <div style="font-size:0.82rem; color:var(--ink-muted);">{guide.data.readTime} · Updated {guide.data.updatedAt}</div>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>Latest Pricing &amp; Release Diffs</h2>
+      <ul style="padding-left:1.1rem; margin:0.5rem 0 1rem;">
+        {latestChanges.map((item) => (
+          <li style="margin-bottom:0.6rem;">
+            <div>
+              <span class="badge badge-accent">{item.category}</span>
+              <span class="mono" style="font-size:0.78rem; color:var(--ink-muted); margin-left:0.4rem;">{item.date}</span>
+            </div>
+            <div style="font-weight:600; margin-top:0.2rem;">{item.title}</div>
+          </li>
+        ))}
+      </ul>
+      <a class="btn btn-sm" href={withBase('/changelog/')}>Full Changelog &amp; Sources →</a>
+    </div>
+  </section>
+</BaseLayout>

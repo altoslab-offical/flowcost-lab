@@ -1,0 +1,19 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { withBase } from '../lib/url';
+---
+
+<BaseLayout title="404 — Page Not Found" noindex={true}>
+  <section class="panel" style="max-width:36rem; margin:2rem auto; text-align:center;">
+    <span class="eyebrow">HTTP 404</span>
+    <h1>Route Not Found</h1>
+    <p class="lead" style="margin:0 auto 1.25rem;">
+      The benchmark page or calculator route you requested has moved. Jump directly to one of our core utilities below.
+    </p>
+    <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:0.75rem;">
+      <a class="btn btn-primary" href={withBase('/calculator/')}>Bill-Shock Calculator</a>
+      <a class="btn" href={withBase('/docker-generator/')}>Docker Generator</a>
+      <a class="btn" href={withBase('/hosting/')}>VPS Matrix</a>
+    </div>
+  </section>
+</BaseLayout>

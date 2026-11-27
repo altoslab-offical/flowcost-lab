@@ -1,0 +1,19 @@
+{
+  "name": "flowcost-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "node --test tests/engines.test.mjs",
+    "test:all": "npm test && python3 -m unittest discover -s automation/tests -v",
+    "qa": "npm run build && python3 automation/qa_gate.py --strict"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.0",
+    "astro": "^5.17.1"
+  }
+}

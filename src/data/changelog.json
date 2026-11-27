@@ -1,0 +1,23 @@
+[
+  {
+    "date": "2026-11-27",
+    "category": "Release & Baseline",
+    "title": "Pinned FlowCost Lab Docker templates to n8n@2.49.7",
+    "impact": "Updated Docker Compose generator and production templates to official n8nio/n8n:2.49.7 release (2026-11-26) with PostgreSQL 16 healthchecks and Redis Queue Mode option.",
+    "sourceUrl": "https://github.com/n8n-io/n8n/releases/tag/n8n%402.49.7"
+  },
+  {
+    "date": "2026-11-27",
+    "category": "Pricing Model",
+    "title": "Added Make dynamic AI credit weight + polling trap model",
+    "impact": "Reflected Make.com's shift from 1:1 operations to credit-weighted AI modules and exposed how 5-minute / 1-minute scheduled polling burns 8,640 to 43,200 checks/month.",
+    "sourceUrl": "https://www.make.com/en/pricing"
+  },
+  {
+    "date": "2026-11-27",
+    "category": "Hosting Audit",
+    "title": "Added Hetzner non-affiliate baseline ($4.50/mo) alongside Hostinger & Railway",
+    "impact": "Cost-per-GB benchmark separates promotional multi-year VPS pricing from flat monthly renewals so operators see true 24-month TCO.",
+    "sourceUrl": "https://www.hetzner.com/cloud/"
+  }
+]

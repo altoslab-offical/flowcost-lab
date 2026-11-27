@@ -1,0 +1,125 @@
+---
+import '../styles/tokens.css';
+import '../styles/global.css';
+import site from '../data/site.json';
+import { withBase, canonicalUrl } from '../lib/url';
+
+interface Props {
+  title: string;
+  description?: string;
+  noindex?: boolean;
+  canonicalPath?: string;
+  jsonLd?: Record<string, unknown>;
+}
+
+const {
+  title,
+  description = site.description,
+  noindex = false,
+  canonicalPath = Astro.url.pathname,
+  jsonLd,
+} = Astro.props;
+
+const fullTitle = title === site.name ? `${site.name} — ${site.tagline}` : `${title} | ${site.name}`;
+const canonical = canonicalUrl(canonicalPath, Astro.site);
+const currentPath = Astro.url.pathname;
+
+const navItems = [
+  { label: 'Calculator', href: withBase('/calculator/') },
+  { label: 'Docker Generator', href: withBase('/docker-generator/') },
+  { label: 'VPS Matrix', href: withBase('/hosting/') },
+  { label: 'Changelog', href: withBase('/changelog/') },
+  { label: 'Guides', href: withBase('/guides/') },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:site_name" content={site.name} />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    {jsonLd && (
+      <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+    )}
+    {site.analytics.cloudflareBeaconToken && (
+      <script
+        defer
+        src="https://static.cloudflareinsights.com/beacon.min.js"
+        data-cf-beacon={JSON.stringify({ token: site.analytics.cloudflareBeaconToken })}
+      />
+    )}
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand-link" href={withBase('/')}>
+          <span class="brand-badge">FC</span>
+          <span>{site.name}</span>
+        </a>
+        <nav class="site-nav" aria-label="Primary navigation">
+          {navItems.map((item) => {
+            const isActive = currentPath === item.href || currentPath.startsWith(item.href);
+            return (
+              <a
+                class="nav-link"
+                href={item.href}
+                aria-current={isActive ? 'page' : undefined}
+              >
+                {item.label}
+              </a>
+            );
+          })}
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <div class="container">
+        <slot />
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-grid">
+        <div>
+          <strong>{site.name}</strong> — Verified against <code>{site.n8nLatestRelease.tag}</code> &amp; official 2026 pricing snapshots.
+          <div style="margin-top: 0.35rem;">
+            Independent math: Hetzner non-affiliate baseline included alongside partner links.
+          </div>
+        </div>
+        <div class="footer-links">
+          <a href={withBase('/methodology/')}>Methodology</a>
+          <a href={withBase('/disclosure/')}>Affiliate Disclosure</a>
+          <a href={withBase('/changelog/')}>Pricing Changelog</a>
+          <a href={withBase('/llms.txt')}>llms.txt</a>
+          <a href={site.githubRepoUrl} rel="noopener noreferrer" target="_blank">GitHub Templates</a>
+        </div>
+      </div>
+    </footer>
+
+    <script is:inline>
+      window.flowcostTrack = function (eventName, props) {
+        try {
+          if (typeof window.plausible === 'function') {
+            window.plausible(eventName, { props: props || {} });
+          }
+          window.dispatchEvent(new CustomEvent('flowcost:analytics', { detail: { eventName, props } }));
+        } catch (_) {}
+      };
+    </script>
+  </body>
+</html>

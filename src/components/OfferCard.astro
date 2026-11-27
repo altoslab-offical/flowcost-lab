@@ -1,0 +1,74 @@
+---
+import { withBase } from '../lib/url';
+
+interface Offer {
+  id: string;
+  name: string;
+  category: string;
+  is_affiliate: boolean;
+  status: string;
+  destination_url: string;
+  badge: string;
+  intro_monthly_usd: number;
+  renewal_monthly_usd: number;
+  ram_gb: number;
+  vcpu: number;
+  cost_per_gb_usd: number;
+  one_click_n8n: boolean;
+  regions: string;
+  best_for: string;
+  caveat: string;
+}
+
+interface Props {
+  offer: Offer;
+  surface?: string;
+}
+
+const { offer, surface = 'hosting-grid' } = Astro.props;
+const href = offer.is_affiliate ? withBase(`/go/${offer.id}/`) : offer.destination_url;
+const relAttr = offer.is_affiliate ? 'sponsored nofollow noopener noreferrer' : 'noopener noreferrer';
+---
+
+<article class="panel offer-card" data-offer-id={offer.id}>
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; margin-bottom:0.65rem;">
+    <div>
+      <span class={offer.is_affiliate ? 'badge badge-accent' : 'badge badge-good'}>
+        {offer.is_affiliate ? offer.badge : 'Non-Affiliate Pick'}
+      </span>
+      <h3 style="margin:0.45rem 0 0.15rem;">{offer.name}</h3>
+      <div style="font-size:0.84rem; color:var(--ink-muted);">{offer.category}</div>
+    </div>
+    <div style="text-align:right;">
+      <div class="num" style="font-size:1.35rem; font-weight:700;">${offer.intro_monthly_usd.toFixed(2)}<span style="font-size:0.82rem; font-weight:400; color:var(--ink-muted);">/mo</span></div>
+      <div class="num" style="font-size:0.78rem; color:var(--ink-muted);">
+        Renewal: ${offer.renewal_monthly_usd.toFixed(2)}/mo
+      </div>
+    </div>
+  </div>
+
+  <p style="font-size:0.9rem; color:var(--ink-secondary); margin:0 0 0.65rem;">{offer.best_for}</p>
+
+  <div style="display:flex; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.75rem;">
+    {offer.ram_gb > 0 && <span class="badge num">{offer.ram_gb}GB RAM</span>}
+    {offer.vcpu > 0 && <span class="badge num">{offer.vcpu} vCPU</span>}
+    {offer.one_click_n8n && <span class="badge badge-good">1-Click n8n/Docker</span>}
+  </div>
+
+  <p style="font-size:0.83rem; color:var(--ink-muted); margin:0 0 0.9rem;">
+    <strong>Caveat:</strong> {offer.caveat}
+  </p>
+
+  <div style="display:flex; justify-content:space-between; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+    <a
+      class={offer.is_affiliate ? 'btn btn-primary btn-sm' : 'btn btn-sm'}
+      href={href}
+      rel={relAttr}
+      target={offer.is_affiliate ? undefined : '_blank'}
+      onclick={`window.flowcostTrack && window.flowcostTrack('outbound_offer_click', { offer_id: '${offer.id}', is_affiliate: ${offer.is_affiliate}, surface: '${surface}' })`}
+    >
+      {offer.is_affiliate ? 'View Official Offer →' : 'Visit Direct (0% Commission) ↗'}
+    </a>
+    <span style="font-size:0.78rem; color:var(--ink-muted);">{offer.regions}</span>
+  </div>
+</article>

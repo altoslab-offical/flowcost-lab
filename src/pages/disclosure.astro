@@ -1,0 +1,34 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import { withBase } from '../lib/url';
+---
+
+<BaseLayout
+  title="Affiliate & Editorial Disclosure"
+  description="How FlowCost Lab stays independent, why Hetzner (0% commission) is benchmarked alongside partner programs, and how /go/ links work."
+  canonicalPath="/disclosure/"
+>
+  <Breadcrumb items={[{ label: 'Affiliate Disclosure' }]} />
+
+  <article class="panel prose" style="max-width:none;">
+    <div style="max-width:var(--prose-measure);">
+      <span class="eyebrow">Editorial Firewall</span>
+      <h1>Affiliate &amp; Independence Disclosure</h1>
+      <p>
+        FlowCost Lab is a free utility funded by referral commissions from select cloud hosting and workflow SaaS partners when visitors choose to upgrade through links under <code class="mono">/go/&lt;provider&gt;/</code>.
+      </p>
+
+      <h2>Non-Affiliate Credibility Commitments</h2>
+      <ul>
+        <li><strong>Hetzner is included at 0% commission:</strong> Because Hetzner consistently delivers the lowest fixed $/GB RAM for self-hosted n8n without long-term renewal tricks, we display it transparently with a direct official link.</li>
+        <li><strong>Stay-on-Free-Tier Guardrail:</strong> If your monthly workload fits comfortably inside Make Free or local n8n below 500 tasks/month, our calculator explicitly recommends not buying a paid plan yet.</li>
+        <li><strong>Intro vs. Renewal Separation:</strong> Every VPS card prints both promotional multi-year introductory rates and standard renewal prices side-by-side.</li>
+        <li><strong>Standards Compliance:</strong> All partner links live behind <code class="mono">noindex</code> routes marked <code class="mono">rel="sponsored nofollow noopener"</code>.</li>
+      </ul>
+      <p>
+        Questions or pricing corrections? Inspect our <a href={withBase('/changelog/')}>Pricing Changelog</a> or open an issue on our public Docker templates repository.
+      </p>
+    </div>
+  </article>
+</BaseLayout>

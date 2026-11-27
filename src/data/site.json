@@ -1,0 +1,17 @@
+{
+  "name": "FlowCost Lab",
+  "tagline": "AI Workflow Billing Benchmarks & Production n8n Self-Hosting Calculator",
+  "description": "Independent workflow automation cost benchmarks, Make vs Zapier vs n8n execution math, and verified production Docker Compose stacks.",
+  "email": "hello@flowcostlab.dev",
+  "analytics": {
+    "cloudflareBeaconToken": "",
+    "plausibleDomain": ""
+  },
+  "indexNowKey": "flowcostlab2026indexnowkey",
+  "githubRepoUrl": "https://github.com/altoslab-offical/flowcost-lab",
+  "n8nLatestRelease": {
+    "tag": "n8n@2.49.7",
+    "dockerImage": "n8nio/n8n:2.49.7",
+    "publishedAt": "2026-11-26"
+  }
+}

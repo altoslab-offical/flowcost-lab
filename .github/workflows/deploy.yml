@@ -1,0 +1,72 @@
+name: Deploy FlowCost Lab to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  build_and_verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run TypeScript pricing and Docker engine tests
+        run: npm test
+
+      - name: Build Astro static site for GitHub Pages
+        env:
+          SITE_URL: https://altoslab-offical.github.io/flowcost-lab
+          BASE_PATH: /flowcost-lab
+        run: npm run build
+
+      - name: Run Python automation unit tests and strict QA gate
+        env:
+          SITE_URL: https://altoslab-offical.github.io/flowcost-lab
+          BASE_PATH: /flowcost-lab
+        run: |
+          python3 -m unittest discover -s automation/tests -v
+          python3 automation/qa_gate.py --strict
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build_and_verify
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

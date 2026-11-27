@@ -1,0 +1,72 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import changelog from '../data/changelog.json';
+import pricing from '../data/pricing.json';
+---
+
+<BaseLayout
+  title="Pricing Diff & n8n Release Changelog"
+  description="Public audit trail tracking official Zapier, Make.com, n8n Cloud, and VPS pricing shifts plus pinned n8n-io/n8n GitHub release tags."
+  canonicalPath="/changelog/"
+>
+  <Breadcrumb items={[{ label: 'Pricing Changelog' }]} />
+
+  <section class="panel" style="margin-bottom:1.5rem;">
+    <span class="eyebrow">Automated Official Snapshot Audit</span>
+    <h1>Workflow Pricing &amp; Release Changelog</h1>
+    <p class="lead">
+      Our automation pipeline monitors official pricing endpoints and the <code class="mono">n8n-io/n8n</code> release feed so calculator benchmarks never rely on outdated blog claims. Last verified: <strong>{pricing.lastVerified}</strong>.
+    </p>
+  </section>
+
+  <section style="display:grid; gap:1rem; grid-template-columns:minmax(0,1fr); margin-bottom:2rem;">
+    {changelog.map((entry) => (
+      <article class="panel">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:0.5rem; margin-bottom:0.45rem;">
+          <span class="badge badge-accent">{entry.category}</span>
+          <span class="mono" style="font-size:0.82rem; color:var(--ink-muted);">{entry.date}</span>
+        </div>
+        <h2>{entry.title}</h2>
+        <p style="color:var(--ink-secondary); margin:0 0 0.65rem;">{entry.impact}</p>
+        <a class="source-link" href={entry.sourceUrl} rel="noopener noreferrer" target="_blank">
+          Verify Official Source ↗
+        </a>
+      </article>
+    ))}
+  </section>
+
+  <section class="panel">
+    <h2>Monitored Official Pricing Endpoints</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Vendor</th>
+            <th>Billing Unit</th>
+            <th>Entry Paid</th>
+            <th>Official Source</th>
+          </tr>
+        </thead>
+        <tbody>
+          {pricing.platforms.map((p) => {
+            const key = p.id === 'n8n-cloud' ? 'n8nCloud' : p.id;
+            const src = pricing.sources[key] || pricing.sources.n8nReleases;
+            return (
+              <tr>
+                <td><strong>{p.name}</strong></td>
+                <td>{p.billingUnit}</td>
+                <td class="num">${p.entryPaidUsd.toFixed(2)}/mo</td>
+                <td>
+                  <a class="source-link" href={src} rel="noopener noreferrer" target="_blank">
+                    {src}
+                  </a>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</BaseLayout>

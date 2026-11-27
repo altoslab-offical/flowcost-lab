@@ -1,0 +1,43 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import AffiliateDisclosure from '../../components/AffiliateDisclosure.astro';
+import { getCollection } from 'astro:content';
+import { withBase } from '../../lib/url';
+
+const guides = (await getCollection('guides')).sort((a, b) => b.data.updatedAt.localeCompare(a.data.updatedAt));
+---
+
+<BaseLayout
+  title="AI Workflow Cost & n8n Self-Hosting Guides"
+  description="Deep technical comparisons on Zapier vs Make vs n8n pricing, RAM sizing, OOM debugging, and production Docker Compose architecture."
+  canonicalPath="/guides/"
+>
+  <Breadcrumb items={[{ label: 'Guides' }]} />
+
+  <section class="panel" style="margin-bottom:1.25rem;">
+    <span class="eyebrow">6 Deep-Dive Engineering Playbooks</span>
+    <h1>Workflow Billing &amp; Self-Hosting Guides</h1>
+    <p class="lead">
+      Every guide is backed by reproducible math, verified official pricing pages, and copy-pasteable Docker configurations.
+    </p>
+  </section>
+
+  <AffiliateDisclosure />
+
+  <section class="grid-2">
+    {guides.map((guide) => (
+      <article class="panel">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.5rem;">
+          <span class="badge badge-accent">{guide.data.category}</span>
+          <span style="font-size:0.8rem; color:var(--ink-muted);">{guide.data.readTime} · {guide.data.updatedAt}</span>
+        </div>
+        <h2><a href={withBase(`/guides/${guide.slug}/`)}>{guide.data.title}</a></h2>
+        <p style="font-size:0.92rem; color:var(--ink-secondary);">{guide.data.description}</p>
+        <div class="panel-muted" style="font-size:0.84rem; margin-top:0.75rem;">
+          <strong>Key Takeaway:</strong> {guide.data.keyTakeaway}
+        </div>
+      </article>
+    ))}
+  </section>
+</BaseLayout>

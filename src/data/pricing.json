@@ -1,0 +1,47 @@
+{
+  "lastVerified": "2026-11-27",
+  "sources": {
+    "zapier": "https://zapier.com/pricing",
+    "make": "https://www.make.com/en/pricing",
+    "n8nCloud": "https://n8n.io/pricing/",
+    "n8nReleases": "https://api.github.com/repos/n8n-io/n8n/releases/latest",
+    "hostinger": "https://www.hostinger.com/vps-hosting",
+    "hetzner": "https://www.hetzner.com/cloud",
+    "digitalocean": "https://www.digitalocean.com/pricing/droplets",
+    "railway": "https://railway.com/pricing"
+  },
+  "platforms": [
+    {
+      "id": "zapier",
+      "name": "Zapier",
+      "billingUnit": "Per action task (AI nodes consume extra tasks)",
+      "entryPaidUsd": 29.99,
+      "freeQuota": "100 tasks / month",
+      "pollingRisk": "Moderate on Free/Pro 15m; Teams unlock 1m polling"
+    },
+    {
+      "id": "make",
+      "name": "Make.com",
+      "billingUnit": "Dynamic credits per module & AI token weight",
+      "entryPaidUsd": 10.59,
+      "freeQuota": "1,000 credits / month",
+      "pollingRisk": "High — active scheduled trigger polling burns credits on every check"
+    },
+    {
+      "id": "n8n-cloud",
+      "name": "n8n Cloud",
+      "billingUnit": "Flat per workflow execution (unlimited steps)",
+      "entryPaidUsd": 24.0,
+      "freeQuota": "14-day trial",
+      "pollingRisk": "Low — only completed runs count as billed executions"
+    },
+    {
+      "id": "self-hosted-n8n",
+      "name": "Self-Hosted n8n (Docker)",
+      "billingUnit": "Unlimited executions (bound by VPS RAM/CPU)",
+      "entryPaidUsd": 4.5,
+      "freeQuota": "100% free software (Sustainable Use License)",
+      "pollingRisk": "CPU/network bound only — zero per-check bill shock"
+    }
+  ]
+}

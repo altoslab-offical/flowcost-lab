@@ -1,0 +1,48 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import pricing from '../data/pricing.json';
+---
+
+<BaseLayout
+  title="Benchmark Methodology"
+  description="How FlowCost Lab calculates Zapier tasks, Make dynamic AI credits, n8n Cloud executions, and safe VPS RAM minimums."
+  canonicalPath="/methodology/"
+>
+  <Breadcrumb items={[{ label: 'Methodology' }]} />
+
+  <article class="panel prose" style="max-width:none;">
+    <div style="max-width:var(--prose-measure);">
+      <span class="eyebrow">Reproducible Formulas</span>
+      <h1>FlowCost Lab Benchmark Methodology</h1>
+      <p>
+        Every number inside the FlowCost Lab calculator and hosting matrix is open for inspection in TypeScript under <code class="mono">src/lib/pricingEngine.ts</code> and <code class="mono">src/lib/dockerGenerator.ts</code>. Last verified: <strong>{pricing.lastVerified}</strong>.
+      </p>
+
+      <h2>1. Zapier Task Counting</h2>
+      <p>
+        Zapier does not bill per trigger run; it bills per completed action step inside a Zap. AI steps, formatters, and multi-path loops multiply total tasks rapidly:
+      </p>
+      <blockquote>
+        <code>zapier_tasks = monthly_runs * (action_steps + ai_steps * 2)</code>
+      </blockquote>
+
+      <h2>2. Make.com Dynamic Credits &amp; Polling Overhead</h2>
+      <p>
+        Make transitioned from 1:1 operations to weighted credits where AI/LLM modules consume multiple credits per invocation and scheduled polling triggers spend credits checking for new rows even when zero records return:
+      </p>
+      <blockquote>
+        <code>make_credits = monthly_runs * (action_steps + ai_steps * 3) + polling_empty_checks</code>
+      </blockquote>
+
+      <h2>3. n8n Cloud &amp; Self-Hosted VPS Sizing</h2>
+      <p>
+        n8n bills flat per completed workflow execution regardless of how many nodes sit inside the workflow. Self-hosted n8n removes execution caps completely and binds cost only to fixed VPS RAM and PostgreSQL disk:
+      </p>
+      <ul>
+        <li><strong>4GB RAM / 2 vCPU baseline:</strong> Safe production floor for <code class="mono">n8nio/n8n:2.49.7</code> + <code class="mono">postgres:16-alpine</code> + Caddy TLS.</li>
+        <li><strong>8GB+ RAM / 4 vCPU:</strong> Required once enabling Redis Queue Mode, headless Chromium/Puppeteer nodes, or multi-MB binary PDF payloads.</li>
+      </ul>
+    </div>
+  </article>
+</BaseLayout>

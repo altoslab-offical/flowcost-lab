@@ -1,0 +1,11 @@
+dist/
+.astro/
+node_modules/
+.env
+.env.*
+!.env.example
+automation/data/*.json
+automation/logs/
+__pycache__/
+*.pyc
+.DS_Store
