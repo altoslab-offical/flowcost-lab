@@ -1,12 +1,15 @@
-name: Deploy FlowCost by AltosLab to Cloudflare Pages
+name: Deploy FlowCost by AltosLab to Cloudflare
 
 on:
   push:
     branches: ["main"]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  cloudflare_pages:
+  cloudflare_dist:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -29,29 +32,30 @@ jobs:
       - name: Run TypeScript pricing, hosting, and Docker tests
         run: npm test
 
-      - name: Build static site for Cloudflare Pages (BASE_PATH=/)
+      - name: Build static site for Cloudflare (BASE_PATH=/)
         env:
           CF_PAGES: "1"
-          SITE_URL: ${{ vars.SITE_URL || 'https://altoslab-flowcost.pages.dev' }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://flowcost.altoslab.workers.dev' }}
           BASE_PATH: "/"
         run: npm run build
 
-      - name: Run Python tests and strict QA gate for Cloudflare Pages
+      - name: Run Python tests and strict QA gate for Cloudflare
         env:
           CF_PAGES: "1"
-          SITE_URL: ${{ vars.SITE_URL || 'https://altoslab-flowcost.pages.dev' }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://flowcost.altoslab.workers.dev' }}
           BASE_PATH: "/"
         run: |
           python3 -m unittest discover -s automation/tests -v
           python3 automation/qa_gate.py --strict
 
-      - name: Deploy dist to Cloudflare Pages (if API secrets configured)
+      - name: Publish clean dist/ to cf-dist branch for Cloudflare Worker
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          COMMIT_SHA: ${{ github.sha }}
         run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "INFO: CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID not set yet; Cloudflare build verified and ready for Pages Git Integration or secret upload."
-            exit 0
-          fi
-          npx --yes wrangler@latest pages deploy dist --project-name=altoslab-flowcost
+          cd dist
+          git init -b cf-dist
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "deploy: cf-dist from ${COMMIT_SHA}"
+          git push --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" cf-dist:refs/heads/cf-dist

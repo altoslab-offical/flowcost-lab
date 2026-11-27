@@ -87,11 +87,16 @@ def load_env_value(key: str, default: str = "") -> str:
 
 def resolve_site_base() -> tuple[str, str]:
     """Return normalized (origin_plus_base_url, base_path) from SITE_URL/BASE_PATH."""
-    raw_site = load_env_value("SITE_URL", "https://altoslab-offical.github.io/flowcost-lab").rstrip("/")
+    is_cf = load_env_value("CF_PAGES", "") == "1"
+    default_site = "https://flowcost.altoslab.workers.dev" if is_cf else "https://altoslab-offical.github.io/flowcost-lab"
+    raw_site = load_env_value("SITE_URL", default_site).rstrip("/")
     raw_base = load_env_value("BASE_PATH", "")
     if not raw_base:
-        parts = raw_site.split("/", 3)
-        raw_base = f"/{parts[3]}" if len(parts) > 3 and parts[3] else "/"
+        if is_cf:
+            raw_base = "/"
+        else:
+            parts = raw_site.split("/", 3)
+            raw_base = f"/{parts[3]}" if len(parts) > 3 and parts[3] else "/"
     if not raw_base.startswith("/"):
         raw_base = f"/{raw_base}"
     if raw_base != "/" and not raw_base.endswith("/"):

@@ -4,7 +4,7 @@ import sitemap from '@astrojs/sitemap';
 const isCfPages = process.env.CF_PAGES === '1';
 const rawSite = (
   process.env.SITE_URL ||
-  (isCfPages ? process.env.CF_PAGES_URL || 'https://altoslab-flowcost.pages.dev' : 'https://altoslab-offical.github.io/flowcost-lab')
+  (isCfPages ? process.env.CF_PAGES_URL || 'https://flowcost.altoslab.workers.dev' : 'https://altoslab-offical.github.io/flowcost-lab')
 ).trim();
 const normalizedSite = rawSite.endsWith('/') ? rawSite.slice(0, -1) : rawSite;
 const parsedUrl = new URL(normalizedSite);
