@@ -1,0 +1,14 @@
+# FlowCost by AltosLab
+
+> Independent AI workflow automation billing calculator, n8n self-hosting RAM sizer, production Docker Compose generator, and transparent VPS price-per-GB benchmark lab built by AltosLab.
+
+## Core Tools
+- Workflow Cost Calculator (`/calculator/`): Compares monthly and annual TCO across Zapier, Make Credits, n8n Cloud, and Self-Hosted n8n (Hetzner CX23/CX33/CX43 flat monthly baseline).
+- n8n RAM Sizer & Docker Compose Generator (`/docker-generator/`): Generates hardened `docker-compose.yml`, `Caddyfile`, and `.env.example` pinned to `n8nio/n8n:2.49.7` and `postgres:16-alpine`.
+- VPS & Cloud Hosting Matrix (`/hosting/`): Filterable 24-month cost and renewal price-per-GB comparison including non-affiliate Hetzner alongside Hostinger, DigitalOcean, Railway, Make, and n8n Cloud.
+- Pricing Diff & Release Changelog (`/changelog/`): Automated daily/weekly benchmark audit log.
+
+## Ground Rules
+- Low-volume users (<500 tasks/month) are explicitly advised to stay on free tiers.
+- Self-hosted calculator math uses Hetzner's flat current-generation monthly rates (0% commission, no renewal jump).
+- Affiliate disclosure: partner links live behind `/go/<id>/` with `rel="sponsored nofollow"`; non-affiliate Hetzner links point directly to hetzner.com.
